@@ -1,0 +1,83 @@
+# nixos
+
+NixOS and Home Manager configuration for rodat. The same Home Manager setup
+runs on NixOS hosts (including NixOS-WSL) and, standalone, on any other Linux
+distribution with Nix.
+
+```
+flake.nix               nixosConfigurations (NixOS) and homeConfigurations (other Linux)
+hosts/wsl/              NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
+modules/nixos/          shared by every NixOS host: Nix, user, Home Manager, nh, fonts
+modules/home/           shared by every machine: shell, git/gh, Neovim, Claude, pi, Rex, ...
+modules/home/standalone.nix   only for Linux without NixOS
+modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`)
+```
+
+After the first switch, `rebuild` applies changes: `nh os switch` on NixOS,
+`nh home switch` elsewhere. The checkout is expected at `~/nixos`.
+
+## Another Linux distribution
+
+1. Install Nix as a multi-user install, e.g. with the
+   [official installer](https://nixos.org/download/).
+2. Clone this repository to `~/nixos`.
+3. Switch, backing up the distribution's dotfiles (such as `~/.bashrc`) that
+   Home Manager takes over:
+
+   ```sh
+   nix --extra-experimental-features 'nix-command flakes' \
+     run --inputs-from ~/nixos home-manager -- switch -b backup --flake ~/nixos
+   ```
+
+   This builds `homeConfigurations."$USER@$(hostname)"`, or `homeConfigurations.$USER`
+   if there is none. `rodat` covers x86_64 machines where the user is rodat.
+   For ARM, another username or machine-specific settings, add an entry in
+   `flake.nix` (examples there).
+4. Log in again so the login shell picks up the new environment.
+
+Optional:
+
+- The numtide binary cache (prebuilt Claude Code and pi) only applies when
+  the daemon allows it. Add it to `/etc/nix/nix.conf`, then restart
+  `nix-daemon`:
+
+  ```
+  extra-substituters = https://cache.numtide.com
+  extra-trusted-public-keys = niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+  ```
+
+- Behind Zscaler, the system must trust `modules/zscaler/zscaler-root.crt`
+  before Nix can download anything (see `modules/zscaler/home.nix`). Then set
+  `zscaler.enable = true` in that machine's `homeConfigurations` entry.
+
+## Another NixOS machine
+
+1. Install NixOS, then copy its `/etc/nixos/hardware-configuration.nix` to
+   `hosts/<hostname>/`.
+2. Add `hosts/<hostname>/default.nix`:
+
+   ```nix
+   {
+     imports = [
+       ./hardware-configuration.nix
+       ../../modules/nixos
+     ];
+
+     networking.hostName = "<hostname>";
+     boot.loader.systemd-boot.enable = true;
+     boot.loader.efi.canTouchEfiVariables = true;
+
+     system.stateVersion = "26.05"; # the NixOS release first installed
+   }
+   ```
+
+3. Register it in `flake.nix`: `<hostname> = mkNixos ./hosts/<hostname>;`.
+4. `sudo nixos-rebuild switch --flake ~/nixos#<hostname>`, then set a
+   password with `sudo passwd rodat`.
+
+## Per-machine setup
+
+Secrets stay out of Nix, so on each machine:
+
+- `gh auth login --hostname github.com` (and `leadforensics.ghe.com`)
+- `gcloud auth login`, for the Claude WIF token refresh (`modules/home/claude-wif.nix`)

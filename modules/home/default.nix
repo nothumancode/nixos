@@ -1,16 +1,18 @@
-{ config, pkgs, ... }:
+# Home Manager config shared by every machine. NixOS hosts load it through
+# modules/nixos; other Linux machines through homeConfigurations in flake.nix,
+# together with ./standalone.nix. The username and home directory come from
+# those entry points.
+{ pkgs, ... }:
 {
   imports = [
-    ./modules/home/claude.nix
-    ./modules/home/claude-wif.nix
-    ./modules/home/gh.nix
-    ./modules/home/neovim
-    ./modules/home/pi.nix
-    ./modules/home/rex.nix
+    ./claude.nix
+    ./claude-wif.nix
+    ./gh.nix
+    ./neovim
+    ./pi.nix
+    ./rex.nix
+    ../zscaler/home.nix
   ];
-
-  home.username = "rodat";
-  home.homeDirectory = "/home/rodat";
 
   home.packages = [
     pkgs.bat
@@ -24,14 +26,14 @@
   ];
 
   programs.home-manager.enable = true;
-  
+
   programs.bash = {
     enable = true;
+    # `rebuild` is defined per platform: modules/nixos and ./standalone.nix.
     shellAliases = {
       ll = "ls -la";
       gs = "git status";
       gd = "git diff";
-      rebuild = "nh os switch"; # flake path comes from NH_FLAKE
     };
     profileExtra = ''
       [[ -f "$HOME/.bashrc" ]] && . "$HOME/.bashrc"

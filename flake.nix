@@ -1,4 +1,6 @@
 {
+  description = "rodat's NixOS and Home Manager configuration";
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
@@ -12,25 +14,61 @@
     llm-agents.inputs.nixpkgs.follows = "nixpkgs";
   };
 
-  outputs = inputs@{ self, nixpkgs, nixos-wsl, home-manager, ... }: {
-    nixosConfigurations.rodat = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-      modules = [
-	nixos-wsl.nixosModules.default
-	home-manager.nixosModules.home-manager
-	./configuration.nix
+  outputs =
+    inputs@{ nixpkgs, home-manager, ... }:
+    let
+      # A NixOS machine. The host directory imports modules/nixos, which brings
+      # in the shared Home Manager config for rodat.
+      mkNixos =
+        hostModule:
+        nixpkgs.lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [ hostModule ];
+        };
 
-	{
-	  home-manager.useGlobalPkgs = true;
-	  home-manager.useUserPackages = true;
-	  home-manager.extraSpecialArgs = { inherit inputs; };
-	  home-manager.users.rodat = {
-	    imports = [ ./home.nix ];
-	    # WSL host: rex runs the Windows CLI to reach the Rex server on Windows.
-	    programs.rex.windowsCli = "/mnt/c/Users/RodaT/AppData/Local/Superlogical/Rex/rex.com";
-	  };
-	}
-      ];
+      # Home Manager on its own, for Linux machines that don't run NixOS.
+      mkHome =
+        {
+          system,
+          username ? "rodat",
+          modules ? [ ],
+        }:
+        home-manager.lib.homeManagerConfiguration {
+          pkgs = import nixpkgs {
+            inherit system;
+            config.allowUnfree = true;
+          };
+          extraSpecialArgs = { inherit inputs; };
+          modules = [
+            ./modules/home
+            ./modules/home/standalone.nix
+            {
+              home.username = username;
+              home.homeDirectory = "/home/${username}";
+            }
+          ]
+          ++ modules;
+        };
+    in
+    {
+      nixosConfigurations = {
+        # NixOS-WSL. Named "rodat" rather than after its hostname ("nixos"), so
+        # nh is pointed at "#rodat" in hosts/wsl.
+        rodat = mkNixos ./hosts/wsl;
+      };
+
+      # `nh home switch` and `home-manager switch --flake ~/nixos` pick
+      # "<user>@<hostname>" if it exists and fall back to "<user>". Add a
+      # per-machine entry for a different architecture or username, or for
+      # machine-specific settings, e.g.
+      #   "rodat@pi" = mkHome { system = "aarch64-linux"; };
+      #   "rodat@work" = mkHome {
+      #     system = "x86_64-linux";
+      #     modules = [ { zscaler.enable = true; } ];
+      #   };
+      homeConfigurations = {
+        # Any other x86_64 Linux machine where the user is rodat.
+        rodat = mkHome { system = "x86_64-linux"; };
+      };
     };
-  };
 }

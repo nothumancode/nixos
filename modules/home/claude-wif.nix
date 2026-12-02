@@ -66,7 +66,8 @@ in
     Service = {
       Type = "oneshot";
       ExecStart = "${refresh}";
-      Environment = [ "CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE=/etc/ssl/certs/ca-certificates.crt" ];
+      # User services don't get the session variables from modules/zscaler.
+      Environment = lib.optional config.zscaler.enable "CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE=${config.zscaler.caBundle}";
     };
   };
 
