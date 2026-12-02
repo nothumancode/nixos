@@ -15,6 +15,7 @@
     ./pi.nix
     ./rex.nix
     ./secrets.nix
+    ./tmux
     ../zscaler/home.nix
   ];
 

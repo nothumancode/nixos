@@ -6,6 +6,7 @@ require("config.options")
 require("config.keymaps")
 require("config.autocmds")
 require("config.clipboard")
+require("config.tmux")
 
 vim.cmd.colorscheme("geist")
 
