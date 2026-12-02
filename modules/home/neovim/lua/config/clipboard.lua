@@ -8,10 +8,21 @@ if clip == "" then clip = "/mnt/c/Windows/System32/clip.exe" end
 local powershell = vim.fn.exepath("powershell.exe")
 if powershell == "" then powershell = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe" end
 
--- clip.exe reads UTF-16 reliably only with a byte-order mark.
+-- clip.exe guesses the encoding of its input. It's right about ASCII, but
+-- garbles text with no ASCII in it, and keeps a byte-order mark as part of the
+-- text. So anything else goes through PowerShell: about half a second, but
+-- exact. tmux's copies (modules/home/tmux/clipboard-copy.sh) do the same.
+local set = [[[Console]::InputEncoding = [Text.UTF8Encoding]::new($false); Set-Clipboard -Value ([Console]::In.ReadToEnd())]]
+
 local function copy(lines, regtype)
-  local text = table.concat(lines, "\r\n") .. (regtype == "V" and "\r\n" or "")
-  vim.system({ clip }, { stdin = "\255\254" .. (vim.iconv(text, "utf-8", "utf-16le") or text) })
+  -- Linewise lines end with "", which already ends the text with a newline.
+  local text = table.concat(lines, "\r\n")
+  if regtype == "V" and lines[#lines] ~= "" then text = text .. "\r\n" end
+  if text:find("[\128-\255]") then
+    vim.system({ powershell, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", set }, { stdin = text })
+  else
+    vim.system({ clip }, { stdin = text })
+  end
 end
 
 local get = [[[Console]::OutputEncoding = [Text.Encoding]::UTF8; $c = Get-Clipboard -Raw; if ($c) { [Console]::Out.Write($c) }]]
