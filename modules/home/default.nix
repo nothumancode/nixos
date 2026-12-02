@@ -8,6 +8,7 @@
     ./cachix.nix
     ./claude.nix
     ./claude-wif.nix
+    ./cns.nix
     ./direnv.nix
     ./gh.nix
     ./neovim
@@ -16,6 +17,7 @@
     ./rex.nix
     ./secrets.nix
     ./tmux
+    ./wit.nix
     ../zscaler/home.nix
   ];
 

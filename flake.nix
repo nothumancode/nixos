@@ -15,6 +15,14 @@
 
     sops-nix.url = "github:Mic92/sops-nix";
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
+
+    # cns (modules/home/cns.nix). It pins its own nixpkgs on purpose (its Bun
+    # packaging depends on it), so it doesn't follow ours.
+    capnshell.url = "github:thehumanworks/capnshell";
+
+    # wit (modules/home/wit.nix).
+    wit.url = "github:thehumanworks/wit";
+    wit.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =

@@ -1,6 +1,6 @@
 ---
 name: machine-setup
-description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, or another Linux distribution with standalone Home Manager). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config and pushing it to our Cachix cache (nixos-rodat), and every login and per-machine step (GitHub, gcloud and ADC, sops secrets, Cachix, Claude Code and its WIF tokens, pi, the npm registry, Docker, Rex, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
+description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, or another Linux distribution with standalone Home Manager). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config and pushing it to our Cachix cache (nixos-rodat), and every login and per-machine step (GitHub, gcloud and ADC, sops secrets, Cachix, Claude Code and its WIF tokens, pi, the npm registry, Docker, cns, Rex, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
 ---
 
 # Machine setup
@@ -318,8 +318,9 @@ The user runs `claude auth login`, with the claude.ai subscription.
 ### claude-wif
 A user timer refreshes the Google ID tokens that the `claude-primary` and
 `claude-dsm` aliases use (`modules/home/claude-wif.nix`). It needs a working
-[gcloud](#gcloud) login with `roles/iam.serviceAccountOpenIdTokenCreator` on each
-service account. Run `systemctl --user start anthropic-identity-token.service` and
+[gcloud](#gcloud) login with `roles/iam.serviceAccountTokenCreator` on each
+service account (`serviceAccountOpenIdTokenCreator` alone fails: gcloud's
+impersonation also gets an access token). New grants take about a minute. Run `systemctl --user start anthropic-identity-token.service` and
 read `journalctl --user -u anthropic-identity-token -n 20`. If the timer isn't
 active, run `systemctl --user start anthropic-identity-token.timer`. Home Manager already
 enables it, so don't run `enable`.
@@ -340,6 +341,13 @@ Only on NixOS. Read `systemctl status docker` and `journalctl -u docker -n 30`. 
 WSL, a warning that the CLI talks to another engine means Docker Desktop's
 integration is on for this distro. Turn it off in Docker Desktop under Settings >
 Resources > WSL integration (see the comment in `hosts/wsl/default.nix`).
+
+### cns
+`cns.service` runs the cns daemon (`modules/home/cns.nix`). Run `cns doctor` and
+read `journalctl --user -u cns -n 20`. On WSL, "Port ... is in use" with no process
+here holding it means another distro's daemon: WSL2 distros share one network stack,
+so give this machine's daemon its own `services.cns.port`, as `hosts/wsl` does.
+Don't run `cns up --install`. Pairing devices (`cns pair`) is up to the user.
 
 ### rex
 On WSL, `rex` runs the Windows CLI at the path set in `hosts/wsl/default.nix`. Rex

@@ -8,12 +8,13 @@ distribution with Nix.
 flake.nix               nixosConfigurations (NixOS) and homeConfigurations (other Linux)
 hosts/wsl/              NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
 modules/nixos/          shared by every NixOS host: Nix, user, Home Manager, nh, Docker, fonts
-modules/home/           shared by every machine: shell, git/gh, Neovim, tmux, Claude, pi, Rex, ...
+modules/home/           shared by every machine: shell, git/gh, Neovim, tmux, Claude, pi, Rex, cns, wit, ...
 modules/home/standalone.nix   only for Linux without NixOS
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`)
 modules/binary-caches.nix   the binary caches every machine pulls from; see Binary caches below
 secrets/                sops files encrypted with GCP KMS (.sops.yaml); see Secrets below
 .agents/skills/         instructions for coding agents (also linked from .claude/skills/)
+.agents/ledger.md       what agents learned that the code doesn't show; see AGENTS.md
 .github/workflows/      CI: builds every configuration and pushes it to the binary cache
 ```
 

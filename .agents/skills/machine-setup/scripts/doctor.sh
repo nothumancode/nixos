@@ -381,6 +381,18 @@ fi
 # --- Extras -------------------------------------------------------------------
 section Extras
 
+if ! have cns; then
+  line skip cns "comes with the config"
+elif ! $user_systemd; then
+  line skip cns "needs systemd-user"
+elif ! systemctl --user is-active --quiet cns 2>/dev/null; then
+  line todo cns "cns.service (the paired-device daemon) isn't running"
+elif limit cns doctor >/dev/null 2>&1; then
+  line ok cns "daemon running; \`cns status\` lists pairings"
+else
+  line todo cns "\`cns doctor\` reports a problem"
+fi
+
 if have rex; then
   rex_bin=$(readlink -f "$(command -v rex)")
   if head -c 300 "$rex_bin" 2>/dev/null | grep -q '/mnt/'; then

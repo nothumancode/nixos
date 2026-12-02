@@ -25,6 +25,11 @@
   home-manager.users.rodat.programs.rex.windowsCli =
     "/mnt/c/Users/RodaT/AppData/Local/Superlogical/Rex/rex.com";
 
+  # WSL2 distros share one network stack, and the Mise distro's cns daemon
+  # already listens on the default port, 47381. Each daemon has its own
+  # identity and dials out to its relay, so the port only has to differ.
+  home-manager.users.rodat.services.cns.port = 47382;
+
   # Docker Engine runs in this distro (modules/nixos), set up as on any NixOS
   # machine: NixOS-WSL needs no workarounds for it. Published ports reach
   # Windows on localhost, and containers resolve DNS through WSL's resolver.

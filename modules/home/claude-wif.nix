@@ -16,6 +16,7 @@
 let
   # IDs come from Claude Console > Workload identity > Connect workload >
   # Google Cloud. While ruleId is null, no settings file or alias is created.
+  # Leave the wizard's Project ID blank: the Google tokens carry no project claim.
   accounts = {
     primary = {
       serviceAccount = "claude-primary@default-rodat.iam.gserviceaccount.com";
