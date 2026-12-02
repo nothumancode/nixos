@@ -7,6 +7,7 @@
   imports = [
     ./claude.nix
     ./claude-wif.nix
+    ./direnv.nix
     ./gh.nix
     ./neovim
     ./pi.nix
