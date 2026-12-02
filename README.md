@@ -77,6 +77,15 @@ Optional:
 4. `sudo nixos-rebuild switch --flake ~/nixos#<hostname>`, then set a
    password with `sudo passwd rodat`.
 
+## Local Cua Space
+
+`spaces-nixos-01` is a native aarch64 NixOS guest for Cua’s local QEMU runtime.
+Its disk has an ext4 root labeled `nixos` and an EFI partition labeled
+`NIXOS_EFI`. Keep the Cua-generated `CIDATA` disk attached. At boot, NixOS
+reads the Space token and the SSH public key from that disk. The Cua desktop
+and shell run as `rodat`. From `~/nixos`, run `rebuild` to switch the system
+and the integrated Home Manager profile together.
+
 ## Per-machine setup
 
 Logins aren't part of the config, so on each machine:

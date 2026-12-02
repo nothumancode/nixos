@@ -58,6 +58,7 @@
         # NixOS-WSL. Named "rodat" rather than after its hostname ("nixos"), so
         # nh is pointed at "#rodat" in hosts/wsl.
         rodat = mkNixos ./hosts/wsl;
+        spaces-nixos-01 = mkNixos ./hosts/spaces-nixos-01;
       };
 
       # `nh home switch` and `home-manager switch --flake ~/nixos` pick
