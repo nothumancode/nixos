@@ -11,6 +11,8 @@ modules/nixos/          shared by every NixOS host: Nix, user, Home Manager, nh,
 modules/home/           shared by every machine: shell, git/gh, Neovim, Claude, pi, Rex, ...
 modules/home/standalone.nix   only for Linux without NixOS
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`)
+secrets/                sops files encrypted with GCP KMS (.sops.yaml); see Secrets below
+.agents/skills/         instructions for coding agents (also linked from .claude/skills/)
 ```
 
 After the first switch, `rebuild` applies changes: `nh os switch` on NixOS,
@@ -77,7 +79,26 @@ Optional:
 
 ## Per-machine setup
 
-Secrets stay out of Nix, so on each machine:
+Logins aren't part of the config, so on each machine:
 
 - `gh auth login --hostname github.com` (and `leadforensics.ghe.com`)
 - `gcloud auth login`, for the Claude WIF token refresh (`modules/home/claude-wif.nix`)
+- `gcloud auth application-default login`, so sops can decrypt `secrets/`. Do
+  this before the first switch, because the switch fails if decryption does.
+  Before this config has installed gcloud, run it with
+  `nix shell nixpkgs#google-cloud-sdk -c gcloud auth application-default login`.
+
+## Secrets
+
+`secrets/env.yaml` is encrypted with sops-nix. Each of its keys is exported as
+the environment variable of the same name in every interactive shell. The npm
+registry token, `GHE_NPM_TOKEN`, is one of them. To add or change one:
+
+```sh
+sops edit secrets/env.yaml   # Neovim without plugins, on tmpfs
+rebuild && exec bash
+```
+
+Other kinds of secrets, how to use them in config files and services, and
+troubleshooting are covered in `.agents/skills/sops-secrets/SKILL.md`, which
+coding agents also load.

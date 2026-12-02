@@ -10,8 +10,10 @@
     ./direnv.nix
     ./gh.nix
     ./neovim
+    ./npm.nix
     ./pi.nix
     ./rex.nix
+    ./secrets.nix
     ../zscaler/home.nix
   ];
 
@@ -22,7 +24,6 @@
     pkgs.fzf
     pkgs.google-cloud-sdk
     pkgs.jq
-    pkgs.nodejs_24
     pkgs.ripgrep
   ];
 

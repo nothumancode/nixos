@@ -1,0 +1,5 @@
+# Which key sops encrypts new files in secrets/ with. After changing keys here,
+# re-encrypt existing files: sops updatekeys secrets/<file>.yaml
+creation_rules:
+  - path_regex: secrets/.*
+    gcp_kms: projects/default-rodat/locations/global/keyRings/sops/cryptoKeys/sops-key
