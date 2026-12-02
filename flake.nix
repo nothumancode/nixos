@@ -18,8 +18,15 @@
   };
 
   outputs =
-    inputs@{ nixpkgs, home-manager, ... }:
+    inputs@{
+      self,
+      nixpkgs,
+      home-manager,
+      ...
+    }:
     let
+      inherit (nixpkgs) lib;
+
       # A NixOS machine. The host directory imports modules/nixos, which brings
       # in the shared Home Manager config for rodat.
       mkNixos =
@@ -73,5 +80,23 @@
         # Any other x86_64 Linux machine where the user is rodat.
         rodat = mkHome { system = "x86_64-linux"; };
       };
+
+      # Every configuration above, by system: "nixos-<name>" is a NixOS
+      # system, "home-<name>" a Home Manager generation. CI builds the
+      # x86_64-linux ones and pushes them to the binary cache
+      # (.github/workflows/build.yml), so new entries are cached without
+      # touching CI. `nix flake check` builds them too.
+      checks =
+        let
+          byName =
+            prefix: build: configs:
+            lib.mapAttrsToList (name: config: {
+              ${config.pkgs.stdenv.hostPlatform.system}."${prefix}-${name}" = build config;
+            }) configs;
+        in
+        lib.foldl' lib.recursiveUpdate { } (
+          byName "nixos" (config: config.config.system.build.toplevel) self.nixosConfigurations
+          ++ byName "home" (config: config.activationPackage) self.homeConfigurations
+        );
     };
 }
