@@ -24,7 +24,11 @@
 	  home-manager.useGlobalPkgs = true;
 	  home-manager.useUserPackages = true;
 	  home-manager.extraSpecialArgs = { inherit inputs; };
-	  home-manager.users.rodat = import ./home.nix;
+	  home-manager.users.rodat = {
+	    imports = [ ./home.nix ];
+	    # WSL host: rex runs the Windows CLI to reach the Rex server on Windows.
+	    programs.rex.windowsCli = "/mnt/c/Users/RodaT/AppData/Local/Superlogical/Rex/rex.com";
+	  };
 	}
       ];
     };
