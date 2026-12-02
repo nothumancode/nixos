@@ -25,6 +25,17 @@
   home-manager.users.rodat.programs.rex.windowsCli =
     "/mnt/c/Users/RodaT/AppData/Local/Superlogical/Rex/rex.com";
 
+  # Docker Engine runs in this distro (modules/nixos), set up as on any NixOS
+  # machine: NixOS-WSL needs no workarounds for it. Published ports reach
+  # Windows on localhost, and containers resolve DNS through WSL's resolver.
+  #
+  # Docker Desktop on Windows is a separate engine, and Docker doesn't support
+  # its WSL integration in a distro with its own engine. Keep NixOS unticked in
+  # Docker Desktop's Settings > Resources > WSL integration. It integrates the
+  # default WSL distro automatically, so keep that option off if NixOS becomes
+  # the default. With both engines running, they can't publish the same port.
+  # (NixOS-WSL's wsl.docker-desktop.enable is for using Docker Desktop instead.)
+
   # This value determines the NixOS release from which the default
   # settings for stateful data, like file locations and database versions
   # on your system were taken. It's perfectly fine and recommended to leave

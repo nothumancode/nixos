@@ -19,7 +19,10 @@ in
 
   users.users.${user} = {
     isNormalUser = true;
-    extraGroups = [ "wheel" ];
+    extraGroups = [
+      "wheel"
+      "docker"
+    ];
   };
 
   home-manager = {
@@ -47,6 +50,13 @@ in
     enable = true;
     flake = lib.mkDefault "${config.users.users.${user}.home}/nixos";
   };
+
+  # Docker Engine as a systemd service, with the docker CLI and its buildx and
+  # compose plugins. The docker group lets rodat use it without sudo, which is
+  # root-equivalent. dockerd trusts the system CA bundle, so with
+  # zscaler.enable image pulls work behind Zscaler; builds that download inside
+  # a container still need the root in the image.
+  virtualisation.docker.enable = true;
 
   # Geist Mono (matches the Neovim theme) with Nerd Font icons, for Linux GUI
   # apps (including WSLg). Windows terminals need it installed on the Windows

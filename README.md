@@ -7,7 +7,7 @@ distribution with Nix.
 ```
 flake.nix               nixosConfigurations (NixOS) and homeConfigurations (other Linux)
 hosts/wsl/              NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
-modules/nixos/          shared by every NixOS host: Nix, user, Home Manager, nh, fonts
+modules/nixos/          shared by every NixOS host: Nix, user, Home Manager, nh, Docker, fonts
 modules/home/           shared by every machine: shell, git/gh, Neovim, Claude, pi, Rex, ...
 modules/home/standalone.nix   only for Linux without NixOS
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`)
