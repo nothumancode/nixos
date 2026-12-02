@@ -68,10 +68,10 @@ in
           "gpt-6.2-sol".contextWindow = 500000;
         };
         openrouter.modelOverrides = {
-          "anthropic/claude-opus-5.5" = 500000;
-          "anthropic/claude-sonnet-5.5" = 500000;
-          "anthropic/claude-haiku-5.5" = 500000;
-          "anthropic/claude-fable-5.2" = 500000;
+          "anthropic/claude-opus-5.5".contextWindow = 500000;
+          "anthropic/claude-sonnet-5.5".contextWindow = 500000;
+          "anthropic/claude-haiku-5.5".contextWindow = 500000;
+          "anthropic/claude-fable-5.2".contextWindow = 500000;
         };
         radius.modelOverrides = {
           "gemini-4-neon".contextWindow = 500000;
