@@ -11,6 +11,10 @@
 
   # Writes ~/.config/nix/nix.conf. The package only validates the file; the
   # distribution's Nix install keeps running the daemon.
+  #
+  # Binary caches don't belong here: the daemon ignores substituters from users
+  # it doesn't trust. They go in /etc/nix/nix.conf instead, from
+  # modules/binary-caches.nix (machine-setup skill, binary-caches).
   nix = {
     package = pkgs.nix;
     settings.experimental-features = [

@@ -52,7 +52,9 @@ line info platform "$os_name$($wsl && echo " on WSL (${WSL_DISTRO_NAME:-?})"), $
 # --- Bootstrap ----------------------------------------------------------------
 section Bootstrap
 
+user_systemd=false
 if [[ $(systemctl --user is-system-running 2>/dev/null) =~ ^(running|degraded|starting)$ ]]; then
+  user_systemd=true
   line ok systemd-user "user services can run"
 else
   line todo systemd-user "no systemd user manager (sops-nix and the WIF timer need one)"
@@ -97,6 +99,33 @@ else
   line todo repo "no checkout at $repo"
 fi
 
+# Does the daemon use every cache in modules/binary-caches.nix? Checked before
+# the config, because on other distros they should be added before the first
+# switch. The daemon ignores caches from users' own nix.conf.
+caches_file=$repo/modules/binary-caches.nix
+if ! $nix_ok || [[ ! -f $caches_file ]]; then
+  line skip binary-caches "needs nix and the repo"
+else
+  caches=$(nixf eval --raw --file "$caches_file" --apply 'c: builtins.concatStringsSep "\n" (map (u: "${u} ${c.${u}}") (builtins.attrNames c))' 2>/dev/null)
+  missing_caches=()
+  while read -r url key; do
+    [[ -n $url ]] || continue
+    if ! grep -qsF "$url" /etc/nix/nix.conf /etc/nix/nix.custom.conf ||
+      ! grep -qsF "$key" /etc/nix/nix.conf /etc/nix/nix.custom.conf; then
+      missing_caches+=("$url")
+    fi
+  done <<<"$caches"
+  if [[ -z $caches ]]; then
+    line todo binary-caches "modules/binary-caches.nix doesn't evaluate"
+  elif ((${#missing_caches[@]} == 0)); then
+    line ok binary-caches "the daemon uses $(cut -d' ' -f1 <<<"$caches" | paste -sd' ')"
+  elif $nixos; then
+    line todo binary-caches "/etc/nix/nix.conf lacks ${missing_caches[*]} (the config adds them: rebuild or first switch)"
+  else
+    line todo binary-caches "/etc/nix/nix.conf lacks ${missing_caches[*]} (or its key)"
+  fi
+fi
+
 # Which configuration in the flake is this machine's, and is it what's running?
 cfg=""
 if ! $eval_config; then
@@ -125,7 +154,7 @@ else
     want=$(nixf eval --raw "$repo#$cfg.config.system.build.toplevel.outPath" 2>/dev/null)
     current=$(readlink -f /run/current-system)
     if [[ -z $want ]]; then
-      line todo config "#$name doesn't evaluate: run \`nix eval $repo#$cfg.config.system.build.toplevel\` for the error"
+      line todo config "#$name doesn't evaluate: run \`nix eval '$repo#$cfg.config.system.build.toplevel'\` for the error"
     elif [[ $want == "$current" ]]; then
       line ok config "running #$name, matching the repo"
     elif [[ -e /etc/profiles/per-user/$USER/bin/nh ]]; then
@@ -142,7 +171,7 @@ else
     if [[ $want_system != "$this_system" ]]; then
       line todo config "entry \"$name\" is for $want_system, this machine is $this_system: add a machine entry"
     elif [[ -z $want ]]; then
-      line todo config "\"$name\" doesn't evaluate: run \`nix eval $repo#$cfg.activationPackage\` for the error"
+      line todo config "\"$name\" doesn't evaluate: run \`nix eval '$repo#$cfg.activationPackage'\` for the error"
     elif [[ $want == "$current" ]]; then
       line ok config "running \"$name\", matching the repo"
     elif [[ -n $current ]]; then
@@ -249,7 +278,9 @@ else
 fi
 
 secrets_dir=${XDG_CONFIG_HOME:-$HOME/.config}/sops-nix/secrets
-if systemctl --user cat sops-nix.service >/dev/null 2>&1 && [[ -f $env_file ]]; then
+if ! $user_systemd; then
+  line skip sops-nix "needs systemd-user"
+elif systemctl --user cat sops-nix.service >/dev/null 2>&1 && [[ -f $env_file ]]; then
   missing=()
   total=0
   # Top-level keys of the sops file, as in modules/home/secrets.nix.
@@ -276,10 +307,42 @@ else
   line skip npm-registry "needs npm and the GHE_NPM_TOKEN secret"
 fi
 
+# Our binary cache (modules/home/cachix.nix). The token goes to curl on stdin,
+# not in its arguments, where other processes could see it.
+cachix_cache=https://nixos-rodat.cachix.org
+cachix_ok=false
+if have curl && [[ -r $secrets_dir/CACHIX_AUTH_TOKEN ]]; then
+  if printf 'Authorization: Bearer %s\n' "$(<"$secrets_dir/CACHIX_AUTH_TOKEN")" |
+    limit curl -sf -o /dev/null -H @- https://cachix.org/api/v1/user; then
+    cachix_ok=true
+    line ok cachix "cachix.org accepts CACHIX_AUTH_TOKEN"
+  else
+    line todo cachix "cachix.org rejects CACHIX_AUTH_TOKEN (or is unreachable)"
+  fi
+else
+  line skip cachix "needs curl and the CACHIX_AUTH_TOKEN secret"
+fi
+
+if $nixos; then
+  running=$(readlink -f /run/current-system 2>/dev/null) running_what="system"
+else
+  running=$(readlink -f "${XDG_STATE_HOME:-$HOME/.local/state}/home-manager/gcroots/current-home" 2>/dev/null)
+  running_what="Home Manager generation"
+fi
+if ! $cachix_ok || ! have cache-push || [[ -z $running ]]; then
+  line skip cache-push "needs cachix and the config"
+elif limit curl -sf -o /dev/null "$cachix_cache/$(basename "$running" | cut -d- -f1).narinfo"; then
+  line ok cache-push "the running $running_what is in ${cachix_cache#https://}"
+else
+  line todo cache-push "the running $running_what isn't in ${cachix_cache#https://} yet"
+fi
+
 shopt -s nullglob
 wif_settings=("$HOME"/.claude/settings-wif-*.json)
-if ((${#wif_settings[@]})); then
-  if ! systemctl --user is-active --quiet anthropic-identity-token.timer; then
+if ! $user_systemd; then
+  line skip claude-wif "needs systemd-user"
+elif ((${#wif_settings[@]})); then
+  if ! systemctl --user is-active --quiet anthropic-identity-token.timer 2>/dev/null; then
     line todo claude-wif "anthropic-identity-token.timer isn't active"
   fi
   for f in "${wif_settings[@]}"; do
@@ -346,14 +409,6 @@ elif have fc-list; then
     line ok font "GeistMono Nerd Font is installed"
   else
     line skip font "comes with the config"
-  fi
-fi
-
-if ! $nixos; then
-  if grep -qs 'cache.numtide.com' /etc/nix/nix.conf /etc/nix/nix.custom.conf; then
-    line ok numtide-cache "the daemon uses cache.numtide.com"
-  else
-    line warn numtide-cache "the daemon doesn't use cache.numtide.com, so Claude Code and pi build from source"
   fi
 fi
 

@@ -6,11 +6,7 @@ map("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlight" })
 map({ "n", "i", "x" }, "<C-s>", "<cmd>write<cr><esc>", { desc = "Save" })
 map("n", "<leader>q", "<cmd>confirm qall<cr>", { desc = "Quit all" })
 
--- Windows
-map("n", "<C-h>", "<C-w>h", { desc = "Window left" })
-map("n", "<C-j>", "<C-w>j", { desc = "Window down" })
-map("n", "<C-k>", "<C-w>k", { desc = "Window up" })
-map("n", "<C-l>", "<C-w>l", { desc = "Window right" })
+-- Windows: <C-h/j/k/l> are in config/tmux.lua, which also crosses into tmux panes
 
 -- Lines
 map("x", "J", ":move '>+1<cr>gv=gv", { desc = "Move selection down", silent = true })

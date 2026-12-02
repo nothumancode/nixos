@@ -5,6 +5,7 @@
 { pkgs, ... }:
 {
   imports = [
+    ./cachix.nix
     ./claude.nix
     ./claude-wif.nix
     ./direnv.nix
@@ -14,6 +15,7 @@
     ./pi.nix
     ./rex.nix
     ./secrets.nix
+    ./tmux
     ../zscaler/home.nix
   ];
 

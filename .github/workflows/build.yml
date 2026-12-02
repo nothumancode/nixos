@@ -1,0 +1,81 @@
+# Builds every x86_64-linux configuration (the flake's `checks`) on pushes to
+# main and on pull requests, and pushes each with its whole closure to
+# nixos-rodat.cachix.org, as `cache-push` does on a machine. Machines then
+# download instead of building when they `rebuild`, and a configuration that
+# doesn't build fails here before anyone switches to it.
+#
+# A configuration that is already in the cache, because a machine ran
+# `cache-push` or an earlier run built it, isn't built again.
+#
+# Needs the CACHIX_AUTH_TOKEN repository secret: a Cachix token that can write
+# to nixos-rodat. Without it (Dependabot pull requests, for example) the job
+# still builds but doesn't push.
+name: Build and cache
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      # A NixOS system's closure is several GB. The runner image ships
+      # toolchains this job doesn't use.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      # The caches every machine pulls from, from their only list.
+      - name: Use the binary caches
+        run: |
+          # shellcheck disable=SC2016 # ${...} is Nix interpolation
+          nix eval --raw -f modules/binary-caches.nix \
+            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
+            | sudo tee -a /etc/nix/nix.conf
+          sudo systemctl restart nix-daemon
+
+      - name: Build and push
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          cache=nixos-rodat
+          if [[ -z $CACHIX_AUTH_TOKEN ]]; then
+            echo "::warning::No CACHIX_AUTH_TOKEN secret: building without pushing."
+          fi
+
+          for name in $(nix eval --json .#checks.x86_64-linux --apply builtins.attrNames | jq -r '.[]'); do
+            attr=".#checks.x86_64-linux.\"$name\""
+            out=$(nix eval --raw "$attr.outPath")
+            hash=$(basename "$out" | cut -d- -f1)
+            if curl -sf -o /dev/null "https://$cache.cachix.org/$hash.narinfo"; then
+              echo "::notice::$name is already in $cache ($out)"
+              continue
+            fi
+
+            echo "::group::Build $name"
+            nix build --print-build-logs --no-link "$attr"
+            echo "::endgroup::"
+
+            if [[ -n $CACHIX_AUTH_TOKEN ]]; then
+              echo "::group::Push $name"
+              nix run --inputs-from . nixpkgs#cachix -- push "$cache" "$out"
+              echo "::endgroup::"
+            fi
+          done
