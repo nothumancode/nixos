@@ -7,7 +7,7 @@ o.signcolumn = "yes"
 o.cursorline = true
 o.scrolloff = 8
 o.sidescrolloff = 8
-o.wrap = false
+o.wrap = true -- soft wrap long lines at word boundaries (linebreak)
 o.linebreak = true
 o.breakindent = true
 o.showmode = false -- the statusline shows the mode
@@ -37,6 +37,7 @@ o.smartcase = true
 o.inccommand = "split" -- live preview of :s
 o.updatetime = 250
 o.timeoutlen = 400
+o.spell = true -- in code, treesitter limits it to comments and strings
 o.spelllang = { "en" }
 o.spelloptions = "camel"
 o.diffopt:append("algorithm:histogram")

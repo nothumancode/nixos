@@ -6,7 +6,12 @@
 # (nix develop, direnv, node_modules) take precedence over these.
 #
 # The Lua config lives next to this file as plain Lua; edit it, then rebuild.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Nerd Font icons for files, the statusline and completion kinds. The
   # terminal needs a Nerd Font (e.g. "GeistMono Nerd Font Mono") or a Nerd

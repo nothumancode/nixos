@@ -47,13 +47,14 @@ au("FileType", {
   end,
 })
 
--- Prose: soft wrap and spell checking
+-- Spell checking is on everywhere (options.lua) except read-only views and
+-- terminals, where it would only flag names and output.
 au("FileType", {
-  pattern = { "markdown", "gitcommit", "text" },
-  callback = function()
-    vim.opt_local.wrap = true
-    vim.opt_local.spell = true
-  end,
+  pattern = { "help", "man", "qf", "checkhealth", "gitsigns-blame", "oil" },
+  callback = function() vim.opt_local.spell = false end,
+})
+au("TermOpen", {
+  callback = function() vim.opt_local.spell = false end,
 })
 
 -- Create missing parent directories on save

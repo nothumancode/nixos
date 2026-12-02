@@ -52,7 +52,16 @@ vim.lsp.config("vtsls", {
         enumMemberValues = { enabled = true },
       },
     },
-    javascript = { updateImportsOnFileMove = { enabled = "always" } },
+    javascript = {
+      updateImportsOnFileMove = { enabled = "always" },
+      inlayHints = {
+        parameterNames = { enabled = "literals" },
+        parameterTypes = { enabled = true },
+        propertyDeclarationTypes = { enabled = true },
+        functionLikeReturnTypes = { enabled = true },
+        enumMemberValues = { enabled = true },
+      },
+    },
   },
 })
 
@@ -90,7 +99,7 @@ vim.lsp.config("lua_ls", {
       workspace = { checkThirdParty = false, library = { vim.env.VIMRUNTIME } },
     })
   end,
-  settings = { Lua = {} },
+  settings = { Lua = { hint = { enable = true } } },
 })
 
 vim.lsp.enable({
@@ -106,6 +115,9 @@ vim.lsp.enable({
   "taplo",
   "lua_ls",
 })
+
+-- Inlay hints for every server that offers them (<leader>uh toggles per buffer).
+vim.lsp.inlay_hint.enable(true)
 
 vim.api.nvim_create_autocmd("LspAttach", {
   group = vim.api.nvim_create_augroup("config_lsp", { clear = true }),
