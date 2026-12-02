@@ -10,6 +10,7 @@
 }:
 let
   user = "rodat";
+  binaryCaches = import ../binary-caches.nix;
 in
 {
   imports = [
@@ -29,6 +30,9 @@ in
     useGlobalPkgs = true;
     useUserPackages = true;
     extraSpecialArgs = { inherit inputs; };
+    # Move aside files Home Manager would replace instead of failing, e.g.
+    # ~/.pi/agent/settings.json written by an agent run before the first switch.
+    backupFileExtension = "hm-backup";
     users.${user} = {
       imports = [ ../home ];
       programs.bash.shellAliases.rebuild = "nh os switch"; # flake path comes from NH_FLAKE
@@ -68,12 +72,10 @@ in
       "nix-command"
       "flakes"
     ];
-    extra-substituters = [
-      "https://cache.numtide.com"
-    ];
-    extra-trusted-public-keys = [
-      "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
-    ];
+    # numtide's and our own nixos-rodat. Add caches in modules/binary-caches.nix,
+    # not here.
+    extra-substituters = lib.attrNames binaryCaches;
+    extra-trusted-public-keys = lib.attrValues binaryCaches;
   };
 
   nixpkgs.config.allowUnfree = true;

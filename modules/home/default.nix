@@ -5,6 +5,7 @@
 { pkgs, ... }:
 {
   imports = [
+    ./cachix.nix
     ./claude.nix
     ./claude-wif.nix
     ./direnv.nix
