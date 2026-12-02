@@ -7,9 +7,11 @@ let
   mcpJson = builtins.toJSON {
     mcpServers = {
       radius = {
- 	url = "https://radius.pi.dev/mcp";
-	type = "http";
-	auth = { provider = "radius"; };
+        url = "https://radius.pi.dev/mcp";
+        type = "http";
+        auth = {
+          provider = "radius";
+        };
       };
     };
   };
@@ -24,12 +26,16 @@ in
         "openai/gpt-6.2-sol"
         "openai/gpt-6.2-astra"
         "openai/gpt-6.1-terra"
-        "openai/gpt-daybreak-blue-latest"
+        "openrouter/anthropic/claude-opus-5.5"
+        "openrouter/anthropic/claude-sonnet-5.5"
+        "openrouter/anthropic/claude-haiku-5.5"
+        "openrouter/anthropic/claude-fable-5.2"
         "radius/recursive/flint"
         "radius/glm-5.3-flash"
         "radius/gemini-4-neon"
       ];
       modelThinkingLevels = {
+        "openrouter/anthropic/claude-fable-5.2" = "medium";
         "radius/glm-5.3-flash" = "max";
         "radius/gemini-4-neon" = "high";
       };
@@ -60,6 +66,12 @@ in
         openai.modelOverrides = {
           "gpt-6.2-astra".contextWindow = 500000;
           "gpt-6.2-sol".contextWindow = 500000;
+        };
+        openrouter.modelOverrides = {
+          "anthropic/claude-opus-5.5" = 500000;
+          "anthropic/claude-sonnet-5.5" = 500000;
+          "anthropic/claude-haiku-5.5" = 500000;
+          "anthropic/claude-fable-5.2" = 500000;
         };
         radius.modelOverrides = {
           "gemini-4-neon".contextWindow = 500000;
