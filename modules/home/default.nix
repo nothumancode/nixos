@@ -13,7 +13,7 @@
     ./gh.nix
     ./neovim
     ./npm.nix
-    ./pi
+    ./pi.nix
     ./rex.nix
     ./secrets.nix
     ./tmux

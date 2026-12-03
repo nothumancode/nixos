@@ -249,7 +249,7 @@ else
 fi
 
 if have pi && have jq && [[ -r $HOME/.pi/agent/settings.json ]]; then
-  # The providers of the default and enabled models in modules/home/pi/config.nix.
+  # The providers of the default and enabled models in modules/home/pi.nix.
   providers=$(jq -r '[.defaultProvider // empty] + [.enabledModels[]? | split("/")[0]] | unique[]' "$HOME/.pi/agent/settings.json")
   for p in $providers; do
     state=$(limit pi auth check --provider "$p" --json 2>/dev/null | jq -r '.status // empty' 2>/dev/null)

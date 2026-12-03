@@ -89,21 +89,11 @@
         rodat = mkHome { system = "x86_64-linux"; };
       };
 
-      # Parts of the config that work without it, on every system llm-agents
-      # builds pi for.
-      packages = lib.mapAttrs (system: agents: {
-        # pi configured as in Home Manager (modules/home/pi), with its own
-        # agent directory: `nix run github:nothumancode/nixos#pi`.
-        pi = nixpkgs.legacyPackages.${system}.callPackage ./modules/home/pi/package.nix {
-          inherit (agents) pi;
-        };
-      }) (lib.filterAttrs (_: agents: agents ? pi) inputs.llm-agents.packages);
-
-      # Every configuration and package above, by system: "nixos-<name>" is a
-      # NixOS system, "home-<name>" a Home Manager generation and
-      # "package-<name>" a package. CI builds the x86_64-linux ones and pushes
-      # them to the binary cache (.github/workflows/build.yml), so new entries
-      # are cached without touching CI. `nix flake check` builds them too.
+      # Every configuration above, by system: "nixos-<name>" is a NixOS
+      # system, "home-<name>" a Home Manager generation. CI builds the
+      # x86_64-linux ones and pushes them to the binary cache
+      # (.github/workflows/build.yml), so new entries are cached without
+      # touching CI. `nix flake check` builds them too.
       checks =
         let
           byName =
@@ -111,14 +101,10 @@
             lib.mapAttrsToList (name: config: {
               ${config.pkgs.stdenv.hostPlatform.system}."${prefix}-${name}" = build config;
             }) configs;
-          packages = lib.mapAttrsToList (system: packages: {
-            ${system} = lib.mapAttrs' (name: lib.nameValuePair "package-${name}") packages;
-          }) self.packages;
         in
         lib.foldl' lib.recursiveUpdate { } (
           byName "nixos" (config: config.config.system.build.toplevel) self.nixosConfigurations
           ++ byName "home" (config: config.activationPackage) self.homeConfigurations
-          ++ packages
         );
     };
 }

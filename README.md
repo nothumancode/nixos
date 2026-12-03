@@ -5,7 +5,7 @@ runs on NixOS hosts (including NixOS-WSL) and, standalone, on any other Linux
 distribution with Nix.
 
 ```
-flake.nix               nixosConfigurations (NixOS), homeConfigurations (other Linux), packages (pi)
+flake.nix               nixosConfigurations (NixOS) and homeConfigurations (other Linux)
 hosts/wsl/              NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
 modules/nixos/          shared by every NixOS host: Nix, user, Home Manager, nh, Docker, fonts
 modules/home/           shared by every machine: shell, git/gh, Neovim, tmux, Claude, pi, Rex, cns, wit, ...
@@ -33,23 +33,6 @@ broken.
 A new machine has neither the repo nor an agent yet. Either ask an agent on a
 machine that has them ("walk me through setting up a new NixOS-WSL machine"), or
 follow Bootstrap in [the skill](.agents/skills/machine-setup/SKILL.md#bootstrap).
-
-## pi on any machine
-
-```sh
-nix run github:nothumancode/nixos#pi
-```
-
-runs pi with the settings, models and MCP servers in
-`modules/home/pi/config.nix`, which Home Manager also uses, on any Linux or
-Apple-silicon Mac with Nix, without installing this config. It keeps its own
-agent directory, `~/.pi/nix-agent` (logins, sessions, npm packages), so it
-leaves a pi already set up there alone; log in with
-`nix run github:nothumancode/nixos#pi -- auth login <provider>`. Set
-`PI_CODING_AGENT_DIR` to use another directory.
-
-Nix keeps using the commit it last fetched for an hour; add `--refresh` to get
-one pushed since.
 
 ## Secrets
 
@@ -82,8 +65,8 @@ needs, except what nixos-rodat or cache.nixos.org already has.
 `CACHIX_AUTH_TOKEN` from `secrets/env.yaml`.
 
 CI (`.github/workflows/build.yml`) does the same on GitHub for every push to
-main and every pull request. It builds each x86_64 configuration and package in
-the flake's `checks`, skips any already in the cache, and pushes the rest. It needs the
+main and every pull request. It builds each x86_64 configuration in the flake's
+`checks`, skips any already in the cache, and pushes the rest. It needs the
 repository secret `CACHIX_AUTH_TOKEN`. The cache is public: anyone with a
 store path's hash can download it, including generated config files and Claude
 Code.
