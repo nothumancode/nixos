@@ -51,28 +51,28 @@ stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
 
-  # `fnox proxy run` logs every request (INFO) and, unsandboxed, a warning
-  # (WARN) to stderr, which the child shares, so they land on a TUI behind the
-  # proxy (pi, Claude Code). fnox has no flag to mute them, only RUST_LOG, so
-  # for `fnox proxy` the wrapper sets a filter on those two targets. It leaves
-  # RUST_LOG alone when it is already set, or with -v/--verbose before `--`
-  # (any RUST_LOG overrides -v). The child inherits the filter, which names
-  # only fnox's own targets. To see requests: RUST_LOG=fnox::proxy=info.
+  # Traces go to the same terminal as the child TUI. Disable tracing, not
+  # stderr: command errors and the child's own output must still get through.
   postFixup = ''
     wrapProgram $out/bin/fnox --run '
-      if [[ ! -v RUST_LOG ]]; then
-        fnox_proxy=
+      # The internal per-prompt hook has a fast path only when RUST_LOG is unset.
+      if [[ ! -v RUST_LOG && $1 != hook-env ]]; then
+        export RUST_LOG=off
         for arg in "$@"; do
           case $arg in
             --) break ;;
-            -v | --verbose) fnox_proxy= ; break ;;
-            proxy) fnox_proxy=1 ;;
+            -v | --verbose) unset RUST_LOG; break ;;
           esac
         done
-        if [[ -n $fnox_proxy ]]; then
-          export RUST_LOG=fnox::proxy=error,fnox::commands::proxy=error
-        fi
-        unset fnox_proxy arg
+      fi
+
+      # `activate` embeds current_exe() in the shell function. Point it back
+      # at this wrapper or interactive fnox calls bypass the filter entirely.
+      if [[ $1 == activate ]]; then
+        bin=${placeholder "out"}/bin
+        hook="$("$bin/.fnox-wrapped" "$@")" || exit $?
+        printf "%s\n" "''${hook//"$bin/.fnox-wrapped"/"$bin/fnox"}"
+        exit
       fi'
   '';
 
@@ -87,6 +87,10 @@ stdenv.mkDerivation (finalAttrs: {
   installCheckPhase = ''
     runHook preInstallCheck
     [[ "$($out/bin/fnox --version)" == "fnox ${finalAttrs.version}" ]]
+    for shell in bash zsh; do
+      hook="$($out/bin/fnox activate "$shell")"
+      [[ $hook == *"$out/bin/fnox"* && $hook != *".fnox-wrapped"* ]]
+    done
     runHook postInstallCheck
   '';
 

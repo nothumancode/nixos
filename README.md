@@ -106,6 +106,9 @@ links `~/.config/fnox/config.toml` to that file; edits need no rebuild. Keep
 plaintext secrets out of it: use encrypted values or provider references instead.
 fnox itself is upstream's release binary, not nixpkgs' older build;
 `pkgs/fnox/update.sh` moves it to the latest release, then `rebuild`.
+Tracing is off by default so `fnox proxy run -- pi` leaves Pi’s terminal alone.
+Use `fnox --verbose proxy run -- pi` for debugging, or set `RUST_LOG` to choose
+which traces to show. A command launched by fnox inherits the filter.
 
 ## Binary caches
 
