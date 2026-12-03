@@ -1,0 +1,244 @@
+# One update, called by update-pkgs.yml for each package in pkgs/ and for the
+# flake's inputs:
+#
+#   update        runs the update (pkgs/<name>/update.sh, or `nix flake
+#                 update`) on Linux. Nothing changed: done.
+#   build         on Linux and macOS, builds every flake check whose derivation
+#                 the change alters (a package with its install checks, its
+#                 extra checks such as checks.relate-skill, and every
+#                 configuration that uses it) and pushes them to the binary cache.
+#   pull-request  pushes the change to update/<name> and opens a pull request,
+#                 or updates the open one.
+#
+# Pull requests opened with GITHUB_TOKEN start no workflows, so build.yml
+# doesn't run on them; the build job here is their check. Merging runs
+# build.yml on main, which finds the builds already in the cache.
+#
+# A pull request closed without merging is left closed: while update/<name>
+# holds the same change, it isn't opened again. A newer change opens a new one.
+name: Update package
+
+on:
+  workflow_call:
+    inputs:
+      name:
+        description: The update's name, for its branch (update/<name>) and title.
+        type: string
+        required: true
+      run:
+        description: The command that updates, run from the repository's root.
+        type: string
+        required: true
+      changes:
+        description: The path the update changes; only changes there are kept.
+        type: string
+        required: true
+      title:
+        description: The pull request's title when there's no version to name.
+        type: string
+        default: ""
+    secrets:
+      CACHIX_AUTH_TOKEN:
+        description: A Cachix token that can write to nixos-rodat.
+        required: false
+
+permissions: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      NAME: ${{ inputs.name }}
+      RUN: ${{ inputs.run }}
+      CHANGES: ${{ inputs.changes }}
+      TITLE: ${{ inputs.title }}
+    outputs:
+      patch: ${{ steps.update.outputs.patch }}
+      title: ${{ steps.update.outputs.title }}
+      body: ${{ steps.update.outputs.body }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          # Updates ask GitHub's API for the latest revisions; without a token
+          # the runners share a small rate limit.
+          github_access_token: ${{ github.token }}
+
+      - name: Use the binary caches
+        run: |
+          # shellcheck disable=SC2016 # ${...} is Nix interpolation
+          nix eval --raw -f modules/binary-caches/_caches.nix \
+            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
+            | sudo tee -a /etc/nix/nix.conf
+          sudo systemctl restart nix-daemon
+
+      - name: Update ${{ inputs.name }}
+        id: update
+        run: |
+          set -euo pipefail
+          # The package's version, where the flake has a package of that name.
+          version() { nix eval --raw ".#$NAME.version" 2>/dev/null || true; }
+
+          old=$(version)
+          bash -euo pipefail -c "$RUN" 2>&1 | tee "$RUNNER_TEMP/update.log"
+          git add -A -- "$CHANGES"
+          if git diff --cached --quiet -- "$CHANGES"; then
+            echo "::notice::$NAME is up to date${old:+ ($old)}"
+            exit 0
+          fi
+          new=$(version)
+
+          if [[ -n $old && -n $new ]]; then
+            title="$NAME $old -> $new"
+          else
+            title=${TITLE:-Update $NAME}
+          fi
+          changelog=$(nix eval --raw ".#$NAME.meta.changelog" 2>/dev/null || true)
+          if [[ -n $new ]]; then
+            what="moved $NAME to $new"
+          else
+            what="changed \`$CHANGES\`"
+          fi
+          {
+            echo "\`$RUN\` $what.${changelog:+ Changelog: $changelog}"
+            echo
+            echo "Built on Linux and macOS and pushed to the binary cache before this opened: every flake check this change alters."
+            echo "\`build.yml\` doesn't run on this pull request (GitHub starts no workflows for one a workflow opens); it runs on main after merging."
+            echo
+            echo "<details><summary>Output of the update</summary>"
+            echo
+            echo '```'
+            tail -n 100 "$RUNNER_TEMP/update.log"
+            echo '```'
+            echo
+            echo "</details>"
+          } >"$RUNNER_TEMP/body.md"
+
+          {
+            echo "patch=$(git diff --cached --binary -- "$CHANGES" | base64 -w0)"
+            echo "title=$title"
+            echo "body=$(base64 -w0 "$RUNNER_TEMP/body.md")"
+          } >>"$GITHUB_OUTPUT"
+          echo "::notice::$title"
+
+  build:
+    needs: update
+    if: needs.update.outputs.patch != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      # The change may reach a NixOS system, whose closure is several GB.
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          df -h /
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      - name: Use the binary caches
+        run: |
+          # shellcheck disable=SC2016 # ${...} is Nix interpolation
+          nix eval --raw -f modules/binary-caches/_caches.nix \
+            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
+            | sudo tee -a /etc/nix/nix.conf
+          if [[ $RUNNER_OS == macOS ]]; then
+            sudo launchctl kickstart -k system/org.nixos.nix-daemon
+          else
+            sudo systemctl restart nix-daemon
+          fi
+
+      - name: Build and push what the update changes
+        env:
+          PATCH: ${{ needs.update.outputs.patch }}
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          system=$(nix eval --impure --raw --expr builtins.currentSystem)
+          drvs() {
+            # shellcheck disable=SC2016 # ${...} is Nix interpolation
+            nix eval --json .#checks --apply "c: builtins.mapAttrs (_: d: d.drvPath) (c.\${\"$system\"} or { })"
+          }
+
+          before=$(drvs)
+          base64 -d <<<"$PATCH" | git apply --index
+          after=$(drvs)
+          mapfile -t names < <(jq -rn --argjson a "$before" --argjson b "$after" \
+            '$b | to_entries[] | select($a[.key] != .value) | .key')
+
+          if ((${#names[@]} == 0)); then
+            echo "::notice::Nothing on $system changes"
+            exit 0
+          fi
+          echo "Building on $system: ${names[*]}"
+          nix build --no-link --print-build-logs "${names[@]/#/.#checks.$system.}"
+
+          if [[ -z $CACHIX_AUTH_TOKEN ]]; then
+            echo "::warning::No CACHIX_AUTH_TOKEN secret: built without pushing."
+            exit 0
+          fi
+          for name in "${names[@]}"; do
+            echo "::group::Push $name"
+            nix run --inputs-from . nixpkgs#cachix -- push nixos-rodat \
+              "$(nix eval --raw ".#checks.$system.$name.outPath")"
+            echo "::endgroup::"
+          done
+
+  pull-request:
+    needs: [update, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # push update/<name>
+      pull-requests: write
+    env:
+      CHANGES: ${{ inputs.changes }}
+      BRANCH: update/${{ inputs.name }}
+      PATCH: ${{ needs.update.outputs.patch }}
+      TITLE: ${{ needs.update.outputs.title }}
+      BODY: ${{ needs.update.outputs.body }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Push ${{ inputs.name }}'s update and open a pull request
+        run: |
+          set -euo pipefail
+          base64 -d <<<"$PATCH" | git apply --index
+          base64 -d <<<"$BODY" >"$RUNNER_TEMP/body.md"
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+
+          if git fetch --quiet origin "$BRANCH" 2>/dev/null &&
+            git diff --quiet FETCH_HEAD -- "$CHANGES"; then
+            if [[ -z $pr ]]; then
+              echo "::notice::$BRANCH already holds this change and its pull request was closed: leaving it closed"
+            else
+              echo "::notice::Pull request #$pr already holds this change"
+            fi
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch --quiet -c "$BRANCH"
+          git commit --quiet -m "$TITLE"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+
+          if [[ -n $pr ]]; then
+            gh pr edit "$pr" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+            echo "::notice::Updated pull request #$pr: $TITLE"
+          else
+            gh pr create --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+          fi
