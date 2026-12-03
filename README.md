@@ -34,7 +34,7 @@ modules/home/standalone.nix   homeManager.standalone, only for Linux without Nix
 modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
 modules/flake/          the flake's systems, formatter and checks
 pkgs/                   packages nixpkgs lacks or lags on (fnox: upstream's release binaries)
-secrets/                sops files encrypted with GCP KMS (.sops.yaml); see Secrets below
+fnox.toml               global fnox config and encrypted secrets; see Secrets below
 .agents/skills/         instructions for coding agents (also linked from .claude/skills/)
 .agents/ledger.md       what agents learned that the code doesn't show; see AGENTS.md
 .github/workflows/      CI: builds every configuration and pushes it to the binary cache
@@ -88,18 +88,11 @@ Ordinary Python files keep their usual project environment.
 
 ## Secrets
 
-`secrets/env.yaml` is encrypted with sops-nix. Each of its keys is exported as
-the environment variable of the same name in every interactive shell. The npm
-registry token, `GHE_NPM_TOKEN`, is one of them. To add or change one:
-
-```sh
-sops edit secrets/env.yaml   # Neovim without plugins, on tmpfs
-rebuild && exec bash
-```
-
-Other kinds of secrets, how to use them in config files and services, and
-troubleshooting are covered in `.agents/skills/sops-secrets/SKILL.md`, which
-coding agents also load.
+Machines use fnox with GCP KMS or age. No credentials are needed to rebuild:
+decryption happens when a tool needs a secret. To set a value without putting
+it in shell history, run `fnox set NAME` from `~/nixos` and enter it at the
+hidden prompt. For a secret not exported by fnox, pass it only to the command
+that needs it, e.g. `GHE_NPM_TOKEN="$(fnox get GHE_NPM_TOKEN)" npm install`.
 
 Edit `~/nixos/fnox.toml` to change fnox's global configuration. Home Manager
 links `~/.config/fnox/config.toml` to that file; edits need no rebuild. Keep
@@ -123,7 +116,7 @@ After every `rebuild`, run `cache-push`. It uploads the running NixOS or
 nix-darwin system (otherwise the current Home Manager generation) with everything it
 needs, except what nixos-rodat or cache.nixos.org already has.
 `cache-push ./result` pushes other builds. It authenticates with
-`CACHIX_AUTH_TOKEN` from `secrets/env.yaml`.
+`CACHIX_AUTH_TOKEN` from the environment or, if unset, from the global fnox config.
 
 CI (`.github/workflows/build.yml`) does the same on GitHub for every push to
 main and every pull request. It builds each configuration in the flake's
@@ -147,7 +140,7 @@ Pin the commit tag for reproducible sandboxes.
   once the workflow's VCR variables are set.
 
 Secrets come from the platform as environment variables (Modal Secrets,
-Vercel `env`), not sops, and each is optional: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`,
+Vercel `env`), and each is optional: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`,
 `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `RADIUS_API_KEY` (pi and its Radius MCP
 server), `GH_TOKEN`. To try it locally:
 `nix build .#sandbox-image && ./result | docker load`.

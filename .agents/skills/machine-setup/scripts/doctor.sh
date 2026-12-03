@@ -61,7 +61,7 @@ line info platform "$os_name$($wsl && echo " on WSL (${WSL_DISTRO_NAME:-?})"), $
 # --- Bootstrap ----------------------------------------------------------------
 section Bootstrap
 
-# User services (sops-nix, cns) run under systemd on Linux and launchd on macOS.
+# User services (such as cns) run under systemd on Linux and launchd on macOS.
 user_services=false
 if $darwin; then
   user_services=true
@@ -70,7 +70,7 @@ elif [[ $(systemctl --user is-system-running 2>/dev/null) =~ ^(running|degraded|
   user_services=true
   line ok systemd-user "user services can run"
 else
-  line todo systemd-user "no systemd user manager (sops-nix needs one)"
+  line todo systemd-user "no systemd user manager (cns needs one)"
 fi
 
 nix_ok=false
@@ -258,10 +258,10 @@ if have gcloud; then
   if limit gcloud auth application-default print-access-token >/dev/null 2>&1; then
     line ok adc "Application Default Credentials work"
   else
-    line todo adc "no working Application Default Credentials (sops needs them)"
+    line warn adc "no working Application Default Credentials for fnox’s GCP KMS provider"
   fi
 else
-  line skip gcloud "not installed yet (comes with the config); for the first switch use nix shell nixpkgs#google-cloud-sdk"
+  line skip gcloud "not installed yet (comes with the config)"
 fi
 
 if have claude; then
@@ -293,68 +293,41 @@ fi
 # --- Secrets and services -----------------------------------------------------
 section "Secrets and services"
 
-env_file=$repo/secrets/env.yaml
-if have sops && [[ -f $env_file ]]; then
-  if limit sops decrypt "$env_file" >/dev/null 2>&1; then
-    line ok kms "can decrypt secrets/ with GCP KMS"
-  else
-    line todo kms "can't decrypt secrets/env.yaml"
-  fi
-else
-  line skip kms "needs sops (comes with the config) and the repo"
-fi
+# Read only the token being tested, from the machine config rather than the
+# current project's fnox.toml. Capture stdout; never log it.
+global_secret() {
+  have fnox && limit fnox --config "${XDG_CONFIG_HOME:-$HOME/.config}/fnox/config.toml" \
+    --non-interactive --if-missing error get "$1" 2>/dev/null
+}
 
-secrets_dir=${XDG_CONFIG_HOME:-$HOME/.config}/sops-nix/secrets
-# The sops-nix service: a systemd unit on Linux, a launchd agent on macOS.
-sops_service=false
-if $darwin; then
-  [[ -e $HOME/Library/LaunchAgents/org.nix-community.home.sops-nix.plist ]] && sops_service=true
-elif systemctl --user cat sops-nix.service >/dev/null 2>&1; then
-  sops_service=true
-fi
-if ! $user_services; then
-  line skip sops-nix "needs systemd-user"
-elif $sops_service && [[ -f $env_file ]]; then
-  missing=()
-  total=0
-  # Top-level keys of the sops file, as in modules/home/secrets.nix.
-  for key in $(grep -E '^[^[:space:]#-][^:]*:' "$env_file" | cut -d: -f1 | grep -vx sops); do
-    total=$((total + 1))
-    [[ -r $secrets_dir/$key ]] || missing+=("$key")
-  done
-  if ((${#missing[@]} == 0)); then
-    line ok sops-nix "$total/$total secrets in secrets/env.yaml decrypted"
-  else
-    line todo sops-nix "not decrypted: ${missing[*]}"
-  fi
+if ! have npm; then
+  line skip npm-registry "needs npm"
+elif [[ -z ${GHE_NPM_TOKEN:-} ]] && ! npm_token=$(global_secret GHE_NPM_TOKEN); then
+  line todo npm-registry "no GHE_NPM_TOKEN in the environment or fnox"
 else
-  line skip sops-nix "comes with the config"
-fi
-
-if have npm && [[ -r $secrets_dir/GHE_NPM_TOKEN ]]; then
-  if GHE_NPM_TOKEN=$(<"$secrets_dir/GHE_NPM_TOKEN") limit npm view @engineering/common-types version >/dev/null 2>&1; then
+  if GHE_NPM_TOKEN=${GHE_NPM_TOKEN:-$npm_token} limit npm view @engineering/common-types version >/dev/null 2>&1; then
     line ok npm-registry "npm.leadforensics.ghe.com accepts GHE_NPM_TOKEN"
   else
     line todo npm-registry "npm.leadforensics.ghe.com rejects GHE_NPM_TOKEN (or is unreachable)"
   fi
-else
-  line skip npm-registry "needs npm and the GHE_NPM_TOKEN secret"
 fi
 
 # Our binary cache (modules/home/cachix.nix). The token goes to curl on stdin,
 # not in its arguments, where other processes could see it.
 cachix_cache=https://nixos-rodat.cachix.org
 cachix_ok=false
-if have curl && [[ -r $secrets_dir/CACHIX_AUTH_TOKEN ]]; then
-  if printf 'Authorization: Bearer %s\n' "$(<"$secrets_dir/CACHIX_AUTH_TOKEN")" |
+if ! have curl; then
+  line skip cachix "needs curl"
+elif [[ -z ${CACHIX_AUTH_TOKEN:-} ]] && ! cachix_token=$(global_secret CACHIX_AUTH_TOKEN); then
+  line todo cachix "no CACHIX_AUTH_TOKEN in the environment or fnox"
+else
+  if printf 'Authorization: Bearer %s\n' "${CACHIX_AUTH_TOKEN:-$cachix_token}" |
     limit curl -sf -o /dev/null -H @- https://cachix.org/api/v1/user; then
     cachix_ok=true
     line ok cachix "cachix.org accepts CACHIX_AUTH_TOKEN"
   else
     line todo cachix "cachix.org rejects CACHIX_AUTH_TOKEN (or is unreachable)"
   fi
-else
-  line skip cachix "needs curl and the CACHIX_AUTH_TOKEN secret"
 fi
 
 if $nixos || $darwin; then

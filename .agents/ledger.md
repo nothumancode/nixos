@@ -38,7 +38,7 @@ was last confirmed.
 - 2026-12-02 · The config lives in `~/nixos`, owned by the user, so edits need no
   sudo. `/etc/nixos.bak` is the copy from before the move; there's deliberately no
   `/etc/nixos` symlink.
-- 2026-12-03 · Agents authenticate with API keys (`secrets/env.yaml` on machines,
+- 2026-12-03 · Agents authenticate with API keys (fnox on machines,
   the platform's secrets in sandboxes). Anthropic WIF (`claude-wif.nix`) was
   removed on purpose; don't bring it back.
 - 2026-12-03 · Priorities for this setup, in the user's words: reproducible
@@ -56,7 +56,7 @@ was last confirmed.
   in `pkgs/` (as fnox) rather than add a flake that compiles.
 - 2026-12-03 · Vercel sandboxes run the image as built (root, its ENV and
   WORKDIR, x86_64 VM; Nix's build sandbox works). Test with VERCEL_TOKEN,
-  VERCEL_TEAM_ID, VERCEL_PROJECT_ID and VCR_REPOSITORY from sops, through the REST
+  VERCEL_TEAM_ID, VERCEL_PROJECT_ID and VCR_REPOSITORY through the REST
   API (/v4/sandboxes, /v2/sandboxes/sessions/<id>/cmd): the Vercel MCP connector
   isn't authorized for that team. Push with skopeo, username = team ID.
 - 2026-12-03 · A freshly pushed VCR image is "not ready" for a minute or two, and

@@ -18,7 +18,7 @@
         zscaler
       ];
 
-      # sops decrypts the secrets with gcloud's Application Default Credentials.
+      # fnox's GCP KMS provider uses gcloud's Application Default Credentials.
       home.packages = [ pkgs.google-cloud-sdk ];
     };
 }

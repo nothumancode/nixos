@@ -15,9 +15,6 @@
     llm-agents.url = "github:numtide/llm-agents.nix";
     llm-agents.inputs.nixpkgs.follows = "nixpkgs";
 
-    sops-nix.url = "github:Mic92/sops-nix";
-    sops-nix.inputs.nixpkgs.follows = "nixpkgs";
-
     # cns (modules/home/cns.nix). It pins its own nixpkgs on purpose (its Bun
     # packaging depends on it), so it doesn't follow ours.
     capnshell.url = "github:thehumanworks/capnshell";

@@ -1,7 +1,6 @@
 # npm's user config (~/.npmrc, read-only, so `npm config set` and `npm login`
 # won't work; change settings here). The registry token is a secret: npm fills
-# in ${GHE_NPM_TOKEN} from the environment, which secrets.nix exports from
-# secrets/env.yaml.
+# in ${GHE_NPM_TOKEN} from the environment.
 {
   flake.modules.homeManager.npm =
     { pkgs, ... }:

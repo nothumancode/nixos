@@ -1,6 +1,6 @@
 ---
 name: machine-setup
-description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, a Mac with nix-darwin, or another Linux distribution with standalone Home Manager). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config and pushing it to our Cachix cache (nixos-rodat), and every login and per-machine step (GitHub, gcloud and ADC, sops secrets, Cachix, Claude Code, pi, the npm registry, Docker, cns, Rex, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
+description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, a Mac with nix-darwin, or another Linux distribution with standalone Home Manager). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config and pushing it to our Cachix cache (nixos-rodat), and every login and per-machine step (GitHub, gcloud, fnox, Cachix, Claude Code, pi, the npm registry, Docker, cns, Rex, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
 ---
 
 # Machine setup
@@ -43,9 +43,8 @@ can yourself, and give them one step at a time for the rest.
   download what this one built (see [cache-push](#cache-push)). Never skip the
   binary caches: [binary-caches](#binary-caches) and the Cachix items are `todo`,
   not optional.
-- After a rebuild, new environment variables, secrets and group memberships only
-  reach new terminals. The doctor still sees them, because it reads files and
-  services directly.
+- After a rebuild, open a new terminal for changed environment variables and
+  group memberships. Changes to secrets in `fnox.toml` don't need a rebuild.
 - Anything that restarts WSL (`wsl -t`, `wsl --shutdown`) also ends this agent
   session. Say so before handing it over, and tell the user to run the doctor
   again afterwards.
@@ -77,14 +76,10 @@ don't apply are skipped.
 4. Until the config enables flakes:
    `export NIX_CONFIG='experimental-features = nix-command flakes'`.
 5. Clone the private repo: see [repo](#repo).
-6. Log in to gcloud with Application Default Credentials (ADC) before the first
-   switch, because a switch fails if sops can't decrypt the secrets:
-   `nix shell nixpkgs#google-cloud-sdk -c gcloud auth application-default login`.
-   On NixOS-WSL this happens later, as `rodat` (see [First switch](#first-switch)).
-7. Other distros only: add the binary caches (see [binary-caches](#binary-caches)),
+6. Other distros only: add the binary caches (see [binary-caches](#binary-caches)),
    so the first switch downloads what other machines already built.
-8. Run the [First switch](#first-switch).
-9. Start an agent in `~/nixos` (`claude` or `pi`, both installed by the config) and
+7. Run the [First switch](#first-switch).
+8. Start an agent in `~/nixos` (`claude` or `pi`, both installed by the config) and
    run the doctor.
 
 ### First switch
@@ -105,8 +100,6 @@ don't apply are skipped.
   sudo mv /home/nixos/nixos ~/nixos && sudo chown -R rodat:users ~/nixos && sudo rm -rf /home/nixos
   ```
 
-  The doctor then asks for the logins, including ADC, and a `rebuild` once ADC
-  works.
 - **NixOS**, after adding the host (see [config](#config)):
   `nix run nixpkgs#nh -- os switch "$HOME/nixos#<hostname>"`.
 - **Mac**, as `rodat`, with the clone at `~/nixos`:
@@ -134,7 +127,7 @@ On NixOS and macOS, `nh` builds as the user and uses sudo only to activate. Plai
 ## Items
 
 ### systemd-user
-sops-nix runs as a systemd user service. On macOS it's a launchd agent, which
+cns runs as a systemd user service. On macOS it's a launchd agent, which
 needs nothing set up, so the doctor reports `user-services` instead.
 - WSL with another distro: add `[boot]` and `systemd=true` to `/etc/wsl.conf`
   (sudo), then run `wsl --shutdown` in PowerShell.
@@ -287,12 +280,9 @@ also `zscaler.caBundle = "/etc/pki/tls/certs/ca-bundle.crt"`. Then `rebuild`.
 
 ### hm-activation
 Read `journalctl -u home-manager-$USER -n 50` (on macOS, Home Manager activates
-inside `nh darwin switch`, so its output is there). Common causes:
-- sops couldn't decrypt: fix [adc](#adc) or [kms](#kms), then
-  `sudo systemctl restart home-manager-$USER`.
-- A file Home Manager manages already exists: it should have been moved aside as
-  `<file>.hm-backup`. If that backup already exists, remove the older one and
-  restart.
+inside `nh darwin switch`, so its output is there). If a file Home Manager
+manages already exists, it should have been moved aside as `<file>.hm-backup`.
+If that backup already exists, move it aside and retry activation.
 
 ### gh
 The user runs `gh auth login --hostname <host> --git-protocol https --web`. Use the
@@ -308,42 +298,22 @@ it prints.
 `gcloud config set project default-rodat`
 
 ### adc
-The user runs `gcloud auth application-default login`, with the same account. sops
-uses it to decrypt `secrets/` with GCP KMS. Afterwards, run
-`systemctl --user restart sops-nix` (macOS:
-`launchctl kickstart -k gui/$(id -u)/org.nix-community.home.sops-nix`). On NixOS, if
-`hm-activation` failed, run `sudo systemctl restart home-manager-$USER`.
-
-### kms
-ADC works, but decryption doesn't. The ADC account needs
-`roles/cloudkms.cryptoKeyEncrypterDecrypter` on
-`projects/default-rodat/locations/global/keyRings/sops/cryptoKeys/sops-key`. Find out
-which account ADC uses:
-`curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$(gcloud auth application-default print-access-token)" | jq -r .email`.
-Then either log in again with the right account, or have an admin run
-`gcloud kms keys add-iam-policy-binding sops-key --keyring sops --location global --member user:EMAIL --role roles/cloudkms.cryptoKeyEncrypterDecrypter`.
-
-### sops-nix
-Run `systemctl --user restart sops-nix` and read
-`journalctl --user -u sops-nix -n 20`. On macOS:
-`launchctl kickstart -k gui/$(id -u)/org.nix-community.home.sops-nix`, then read
-`~/Library/Logs/SopsNix/stderr`. Most failures come from [adc](#adc) or
-[kms](#kms). A newly added key also needs a `rebuild`. The variables reach new
-terminals. Adding or changing secrets is covered by the `sops-secrets` skill.
+For fnox's GCP KMS provider, run `gcloud auth application-default login` with
+an account that can use the key configured in `fnox.toml`. This is not required
+for the first switch or to decrypt with a matching age identity.
 
 ### npm-registry
 The registry only accepts a **classic** personal access token with
 `read:packages`; gh's token doesn't work. The user creates one at
-https://leadforensics.ghe.com/settings/tokens/new (classic), then stores it as
-`GHE_NPM_TOKEN` using the `sops-secrets` skill. Then `rebuild` and open a new
-terminal.
+https://leadforensics.ghe.com/settings/tokens/new (classic), then runs
+`fnox set GHE_NPM_TOKEN` in `~/nixos` and enters it at the hidden prompt.
+Pass it just to npm: `GHE_NPM_TOKEN="$(fnox get GHE_NPM_TOKEN)" npm install`.
 
 ### cachix
-`cache-push` uploads with `CACHIX_AUTH_TOKEN` from `secrets/env.yaml`. If cachix.org
+`cache-push` reads `CACHIX_AUTH_TOKEN` from the environment or fnox. If cachix.org
 rejects it, the user creates a personal token at
 https://app.cachix.org/personal-auth-tokens (the doctor's check only accepts personal
-tokens) and stores it as `CACHIX_AUTH_TOKEN` using the `sops-secrets` skill. Then
-`rebuild`. If the secret is missing, fix [sops-nix](#sops-nix) first.
+tokens), then runs `fnox set CACHIX_AUTH_TOKEN` in `~/nixos`.
 
 ### cache-push
 The running system (or, on other distros, the Home Manager generation) isn't in

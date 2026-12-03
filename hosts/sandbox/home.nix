@@ -2,7 +2,7 @@
 # ./image.nix bakes into the sandbox image: homeManager.core only, as root.
 #
 # Secrets come from the platform as environment variables (Modal Secrets,
-# Vercel environment variables), not from sops: ANTHROPIC_API_KEY or
+# Vercel environment variables): ANTHROPIC_API_KEY or
 # CLAUDE_CODE_OAUTH_TOKEN for Claude Code; OPENAI_API_KEY, OPENROUTER_API_KEY
 # and RADIUS_API_KEY for pi (RADIUS_API_KEY also signs in to the Radius MCP
 # server); GH_TOKEN for gh and git. Each is optional: the config doesn't read

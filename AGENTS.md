@@ -39,8 +39,7 @@ here.
 - `modules/binary-caches/_caches.nix` is the only list of binary caches. Add or change
   caches there and nowhere else, and don't run `cachix use`. CI reads it too.
 - Skills in `.agents/skills/` (also linked from `.claude/skills/`):
-  `machine-setup` sets up, checks or repairs a machine, and `sops-secrets`
-  covers secrets.
+  `machine-setup` sets up, checks or repairs a machine.
 
 ## Memory ledger
 
