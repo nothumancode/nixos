@@ -1,10 +1,7 @@
 # Binary caches every machine pulls from besides cache.nixos.org, as
-# URL = public key. This file is the only list: modules/nixos adds them to
-# NixOS hosts, and on other distros the machine-setup skill's doctor checks
-# /etc/nix/nix.conf against it and prints the lines to add.
-#
-# Don't run `cachix use`: on NixOS it writes to /etc/nixos, which this flake
-# doesn't read, and elsewhere it edits nix.conf behind the config's back.
+# URL = public key. This file is the only list. It's plain Nix rather than a
+# module (hence the "_"), so CI and the machine-setup skill's doctor read it
+# with `nix eval -f` before anything is built; ./default.nix applies it.
 {
   # Prebuilt Claude Code and pi (the llm-agents input).
   "https://cache.numtide.com" = "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=";

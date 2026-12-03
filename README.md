@@ -4,24 +4,46 @@ NixOS, nix-darwin and Home Manager configuration for rodat. The same Home
 Manager setup runs on NixOS hosts (including NixOS-WSL), on the Macs through
 nix-darwin, and standalone on any other Linux distribution with Nix.
 
+## Layout
+
+The flake follows the [dendritic pattern](https://github.com/mightyiam/dendritic):
+every `.nix` file under `hosts/` and `modules/` is a
+[flake-parts](https://flake.parts) module, imported automatically by
+[import-tree](https://github.com/denful/import-tree). Paths with a part starting
+with `_` are skipped; those are plain Nix, such as data. A file holds one feature
+and configures it for every kind of machine it applies to, as
+`flake.modules.<class>.<name>` (classes `nixos`, `darwin`, `homeManager`). Several
+files can add to the same name, and their parts merge. Hosts pick modules by
+name. Modules get flake inputs from the file they're in, not from `specialArgs`.
+
 ```
-flake.nix               nixosConfigurations (NixOS), darwinConfigurations (Macs), homeConfigurations (other Linux)
-hosts/wsl/              NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
-hosts/studio/, hosts/mini/   the Mac Studio and Mac mini (aarch64-darwin)
+flake.nix               inputs; outputs are everything under hosts/ and modules/
+hosts/wsl/              nixosConfigurations.rodat, NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
+hosts/studio/, hosts/mini/   darwinConfigurations: the Mac Studio and Mac mini (aarch64-darwin)
+hosts/linux/            homeConfigurations for Linux without NixOS
 hosts/sandbox/          the sandbox image for Modal and Vercel; see Sandboxes below
-modules/nixos/          shared by every NixOS host: Nix, user, Home Manager, nh, Docker, fonts
-modules/darwin/         shared by every Mac: Nix, user, Home Manager, nh, zsh, fonts
-modules/home/core.nix   the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, pi, wit, CLI tools
-modules/home/           every machine: core.nix plus secrets, cache-push, gcloud, Rex, cns
-modules/home/standalone.nix   only for Linux without NixOS
-modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`)
-modules/binary-caches.nix   the binary caches every machine pulls from; see Binary caches below
+modules/base.nix        nixos.base and darwin.base, the profiles every NixOS host and Mac starts from
+modules/user.nix        the user, with Home Manager (homeManager.machine) on NixOS and the Macs
+modules/nix.nix, nh.nix, fonts.nix   Nix itself, nh and `rebuild`, fonts: on NixOS, the Macs and other Linux
+modules/docker.nix      Docker Engine on NixOS
+modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`), system and Home Manager
+modules/binary-caches/  the binary caches every machine pulls from; see Binary caches below
+modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, pi, wit, CLI tools
+modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, cache-push, gcloud, Rex, cns
+modules/home/standalone.nix   homeManager.standalone, only for Linux without NixOS
+modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
+modules/flake/          the flake's systems, formatter and checks
 pkgs/                   packages nixpkgs lacks or lags on (fnox: upstream's release binaries)
 secrets/                sops files encrypted with GCP KMS (.sops.yaml); see Secrets below
 .agents/skills/         instructions for coding agents (also linked from .claude/skills/)
 .agents/ledger.md       what agents learned that the code doesn't show; see AGENTS.md
 .github/workflows/      CI: builds every configuration and pushes it to the binary cache
 ```
+
+The Home Manager modules are also outputs of the flake, so another flake can
+use one on its own: `imports = [ inputs.nixos.modules.homeManager.tmux ];`.
+Most work anywhere. `machine` and the modules in it need this repo's secrets and
+logins. Import each module once, because `core` already includes its features.
 
 After the first switch, `rebuild` applies changes: `nh os switch` on NixOS,
 `nh darwin switch` on the Macs, `nh home switch` elsewhere. Then `cache-push` uploads the result to our binary
@@ -74,7 +96,7 @@ fnox itself is upstream's release binary, not nixpkgs' older build;
 
 ## Binary caches
 
-Every machine pulls from the caches in `modules/binary-caches.nix`: numtide's
+Every machine pulls from the caches in `modules/binary-caches/_caches.nix`: numtide's
 (Claude Code and pi) and our own public Cachix cache,
 [nixos-rodat.cachix.org](https://nixos-rodat.cachix.org). NixOS hosts and Macs
 get them from the config. Other distros need them in `/etc/nix/nix.conf`, which

@@ -112,10 +112,10 @@ else
   line todo repo "no checkout at $repo"
 fi
 
-# Does the daemon use every cache in modules/binary-caches.nix? Checked before
+# Does the daemon use every cache in modules/binary-caches/_caches.nix? Checked before
 # the config, because on other distros they should be added before the first
 # switch. The daemon ignores caches from users' own nix.conf.
-caches_file=$repo/modules/binary-caches.nix
+caches_file=$repo/modules/binary-caches/_caches.nix
 if ! $nix_ok || [[ ! -f $caches_file ]]; then
   line skip binary-caches "needs nix and the repo"
 else
@@ -129,7 +129,7 @@ else
     fi
   done <<<"$caches"
   if [[ -z $caches ]]; then
-    line todo binary-caches "modules/binary-caches.nix doesn't evaluate"
+    line todo binary-caches "modules/binary-caches/_caches.nix doesn't evaluate"
   elif ((${#missing_caches[@]} == 0)); then
     line ok binary-caches "the daemon uses $(cut -d' ' -f1 <<<"$caches" | paste -sd' ')"
   elif $nixos || $darwin; then
@@ -166,7 +166,7 @@ else
     if grep -q "\"$c\"" <<<"$names"; then name=$c; break; fi
   done
   if [[ -z $name ]]; then
-    line todo config "no entry for this machine in flake.nix (tried: ${candidates[*]}; have: $names)"
+    line todo config "no entry for this machine in hosts/ (tried: ${candidates[*]}; have: $names)"
   elif $nixos || $darwin; then
     if $darwin; then
       cfg="darwinConfigurations.\"$name\""

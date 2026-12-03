@@ -17,15 +17,23 @@ was last confirmed.
   does.
 - 2026-12-02 · Fetcher TLS behind Zscaler: `NIX_GIT_SSL_CAINFO` looks like the fix
   but does nothing (nix-prefetch-git doesn't export `GIT_SSL_CAINFO`). The working
-  fix is in `modules/zscaler/nixos.nix`; if fetchers fail TLS again, check
+  fix is in `modules/zscaler/default.nix`; if fetchers fail TLS again, check
   `systemctl show nix-daemon -p Environment`.
 - 2026-12-02 · Cachix's API reports `permission: Read` for the owner's personal
   token on nixos-rodat, yet pushes work. Not a reason to replace the token.
 - 2026-12-03 · Several agent sessions may edit and switch this checkout at once.
   Switch from the working tree (`nh os switch ~/nixos#rodat`), never from a copy
   of it: a copy without another session's edits undoes what that session deployed.
+- 2026-12-03 · To prove a refactor changes nothing, compare each check's `drvPath`
+  with main's. Moving definitions between modules can reorder list options
+  (system-path, home-manager-path) with the same contents. Then build both and
+  diff the trees; only fontconfig cache names, keyed by the output path, may differ.
 
 ## Decisions
+
+- 2026-12-03 · The dendritic layout was the user's call, on a branch they can
+  revert. flake-utils isn't used (flake-parts' `systems`/`perSystem` cover it),
+  nor flake-file/allfollow: capnshell must keep its own nixpkgs.
 
 - 2026-12-02 · The config lives in `~/nixos`, owned by the user, so edits need no
   sudo. `/etc/nixos.bak` is the copy from before the move; there's deliberately no

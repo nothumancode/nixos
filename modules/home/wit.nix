@@ -4,7 +4,11 @@
 # cache before cloning; `programs.wit.cacheUrl = "off";` turns that off.
 { inputs, ... }:
 {
-  imports = [ inputs.wit.homeManagerModules.default ];
+  flake.modules.homeManager.wit =
+    { ... }:
+    {
+      imports = [ inputs.wit.homeManagerModules.default ];
 
-  programs.wit.enable = true;
+      programs.wit.enable = true;
+    };
 }

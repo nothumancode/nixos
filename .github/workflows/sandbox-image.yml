@@ -39,7 +39,7 @@ jobs:
       - name: Use the binary caches
         run: |
           # shellcheck disable=SC2016 # ${...} is Nix interpolation
-          nix eval --raw -f modules/binary-caches.nix \
+          nix eval --raw -f modules/binary-caches/_caches.nix \
             --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
             | sudo tee -a /etc/nix/nix.conf
           sudo systemctl restart nix-daemon
