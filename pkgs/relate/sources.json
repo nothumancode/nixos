@@ -1,0 +1,17 @@
+{
+  "version": "1.5.0",
+  "platforms": {
+    "x86_64-linux": {
+      "asset": "relate-linux-amd64",
+      "hash": "sha256-/E7saaa9HW7Oegj7BYFx2TKu7gq0xTtri+GUJjpZ3Rw="
+    },
+    "aarch64-linux": {
+      "asset": "relate-linux-arm64",
+      "hash": "sha256-N6EE+hqOCy/ly5LG6eOkRjHESv4u35TxdliI1TST6dk="
+    },
+    "aarch64-darwin": {
+      "asset": "relate-darwin-arm64",
+      "hash": "sha256-HwBb2NG3FnRG1sleQmmQWjMfoWGX34bLFHY0T6HwPls="
+    }
+  }
+}

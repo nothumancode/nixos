@@ -1,0 +1,77 @@
+# Keeps everything this flake installs at upstream's latest, every night at
+# 02:17 UTC and on demand (`gh workflow run update-pkgs.yml`, or "Run workflow"
+# under Actions). Two kinds of update, each through update-package.yml:
+#
+#   pkgs/<name>     each package with an update.sh (pkgs/<name>/update.sh):
+#                   relate, fnox, ...
+#   flake-inputs    `nix flake update`: nixpkgs (most tools), llm-agents
+#                   (Claude Code, pi), Home Manager and the other inputs.
+#
+# For each, if the update changes anything, everything it touches is built on
+# Linux and macOS and pushed to the binary cache, and a pull request opens on
+# the branch update/<name>. While that pull request is open, later runs update
+# it in place, so there's at most one per update. Nothing reaches main until
+# it's merged; then `rebuild` mostly downloads.
+#
+# The package list comes from pkgs/*/update.sh, so a new package with an
+# update.sh is kept current without editing this file.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" in the
+# repository's Actions settings (and the organization's, which caps it), and
+# the CACHIX_AUTH_TOKEN secret to push (without it, nothing is pushed).
+name: Update packages
+
+on:
+  schedule:
+    # Off the hour: GitHub delays or drops scheduled runs at busy times.
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions: {}
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      updates: ${{ steps.list.outputs.updates }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: list
+        run: |
+          set -euo pipefail
+          updates=$(
+            {
+              for script in pkgs/*/update.sh; do
+                name=$(basename "$(dirname "$script")")
+                jq -nc --arg name "$name" --arg run "$script" --arg changes "pkgs/$name" \
+                  '{$name, $run, $changes, title: ""}'
+              done
+              jq -nc '{name: "flake-inputs", run: "nix flake update", changes: "flake.lock", title: "Update flake inputs"}'
+            } | jq -sc .
+          )
+          echo "updates=$updates" >>"$GITHUB_OUTPUT"
+
+  update:
+    needs: list
+    strategy:
+      fail-fast: false
+      matrix:
+        update: ${{ fromJSON(needs.list.outputs.updates) }}
+    permissions:
+      contents: write # push update/<name>
+      pull-requests: write
+    uses: ./.github/workflows/update-package.yml
+    with:
+      name: ${{ matrix.update.name }}
+      run: ${{ matrix.update.run }}
+      changes: ${{ matrix.update.changes }}
+      title: ${{ matrix.update.title }}
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
