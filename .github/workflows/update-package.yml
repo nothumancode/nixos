@@ -184,8 +184,12 @@ jobs:
           before=$(drvs)
           base64 -d <<<"$PATCH" | git apply --index
           after=$(drvs)
-          mapfile -t names < <(jq -rn --argjson a "$before" --argjson b "$after" \
-            '$b | to_entries[] | select($a[.key] != .value) | .key')
+          # A loop, not mapfile: macOS runners' /bin/bash is 3.2.
+          names=()
+          while IFS= read -r name; do names+=("$name"); done < <(
+            jq -rn --argjson a "$before" --argjson b "$after" \
+              '$b | to_entries[] | select($a[.key] != .value) | .key'
+          )
 
           if ((${#names[@]} == 0)); then
             echo "::notice::Nothing on $system changes"
