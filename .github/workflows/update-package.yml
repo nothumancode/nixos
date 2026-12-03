@@ -7,8 +7,8 @@
 #                 the change alters (a package with its install checks, its
 #                 extra checks such as checks.relate-skill, and every
 #                 configuration that uses it) and pushes them to the binary cache.
-#   pull-request  pushes the change to update/<name> and opens a pull request,
-#                 or updates the open one.
+#   pull-request  once Linux has built, pushes the change to update/<name> and
+#                 opens a pull request, or updates the open one.
 #
 # Pull requests opened with GITHUB_TOKEN start no workflows, so build.yml
 # doesn't run on them; the build job here is their check. Merging runs
@@ -133,9 +133,18 @@ jobs:
       matrix:
         runner: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.runner }}
+    # macOS doesn't hold an update back, for now: main's macOS build has failed
+    # since 2026-12-03 (capnweb-shell's tests, from the capnshell input, fail
+    # on Darwin) and no Mac uses this configuration yet. Its result shows at the
+    # top of the pull request instead. Drop this once main builds on macOS.
+    continue-on-error: ${{ matrix.runner == 'macos-latest' }}
     timeout-minutes: 180
     permissions:
       contents: read
+    outputs:
+      # One per runner (linux, macos): each job sets its own.
+      linux: ${{ steps.result.outputs.linux }}
+      macos: ${{ steps.result.outputs.macos }}
     steps:
       # The change may reach a NixOS system, whose closure is several GB.
       - name: Free disk space
@@ -196,8 +205,17 @@ jobs:
             echo "::endgroup::"
           done
 
+      - name: Record the result
+        id: result
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: echo "$(tr '[:upper:]' '[:lower:]' <<<"$RUNNER_OS")=$STATUS" >>"$GITHUB_OUTPUT"
+
   pull-request:
     needs: [update, build]
+    # Linux must have built; macOS is reported (see the build job).
+    if: ${{ !cancelled() && needs.update.outputs.patch != '' && needs.build.outputs.linux == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -209,6 +227,8 @@ jobs:
       PATCH: ${{ needs.update.outputs.patch }}
       TITLE: ${{ needs.update.outputs.title }}
       BODY: ${{ needs.update.outputs.body }}
+      MACOS: ${{ needs.build.outputs.macos }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -217,7 +237,13 @@ jobs:
         run: |
           set -euo pipefail
           base64 -d <<<"$PATCH" | git apply --index
-          base64 -d <<<"$BODY" >"$RUNNER_TEMP/body.md"
+          {
+            if [[ $MACOS != success ]]; then
+              echo "**macOS build: ${MACOS:-not run}** ([run]($RUN_URL)). Linux built; macOS doesn't hold updates back for now (\`update-package.yml\`)."
+              echo
+            fi
+            base64 -d <<<"$BODY"
+          } >"$RUNNER_TEMP/body.md"
           pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
 
           if git fetch --quiet origin "$BRANCH" 2>/dev/null &&
