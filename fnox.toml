@@ -1,0 +1,64 @@
+if_missing = "warn"
+default_provider = "gcp-kms"
+
+[daemon]
+enabled = true
+idle_timeout = "24h"
+
+[providers.gcp-kms]
+type = "gcp-kms"
+project = "default-rodat"
+location = "global"
+keyring = "sops"
+key = "sops-key"
+
+[mcp]
+tools = ["exec", "get_secret"]
+
+[proxy]
+egress = "permissive"
+
+# In `paths`, `*` matches one path segment and `**` any number: "/v1/*" lets
+# /v1/models through but not /v1/messages/count_tokens.
+#
+# pi's Radius provider (/v1/…) and its MCP server (/mcp) both send this key, as
+# `Authorization: Bearer`, to the gateway at radius.pi.dev. MCP also uses
+# DELETE to end its session. The proxy swaps the placeholder inside the header,
+# so store the bare key: a stored "Bearer …" arrives as "Bearer Bearer …" (401).
+[[proxy.rules]]
+secret = "RADIUS_API_KEY"
+domain = "radius.pi.dev"
+paths = ["/v1/**", "/mcp", "/mcp/**"]
+methods = ["GET", "POST", "DELETE"]
+header = "authorization"
+
+# Claude Code and pi send an Anthropic API key as `x-api-key` to
+# api.anthropic.com. The API is under /v1 (messages, count_tokens, models,
+# files, batches); Claude Code also calls its own endpoints under /api
+# (bootstrap, settings, policy limits, feature flags, event logging) with the
+# same key. The fixed placeholder keeps Claude Code's "use this API key?"
+# approval, which it remembers by the key's last 20 characters.
+[[proxy.rules]]
+secret = "ANTHROPIC_API_KEY"
+domain = "api.anthropic.com"
+paths = ["/v1/**", "/api/**"]
+methods = ["GET", "POST", "DELETE"]
+header = "x-api-key"
+placeholder = "fnox-proxy-placeholder-anthropic-api-key"
+
+[[proxy.rules]]
+secret = "OPENROUTER_API_KEY"
+domain = "openrouter.ai"
+paths = ["/api/**"]
+methods = ["GET", "POST", "DELETE"]
+header = "authorization"
+
+[secrets]
+GHE_NPM_TOKEN = { provider = "gcp-kms", value = "CiQATNIwQQbuYoY61hMIrfye5HDtbIkdJ4nWumjiGpupSvWAsGESUQD1/kzx8EMh6JGU1liYqHNPxdwIGzxrlMlxY5x4m6Ohf6drRbsng0++DsWlIkW6v2JaGhHuy98a0V6RnPKsaagSa9xzbi3ie+owl2KnFXWSGA==" }
+CACHIX_AUTH_TOKEN = { provider = "gcp-kms", value = "CiQATNIwQfUNFOxuikFZPzLzWvdK33Su0EuxShxEat9O2s2MPq0SuwEA9f5M8cW38kLmS63hr1lBCPtPLivQXN1cNTQllQ/Olkg/sDW2JJrjPvWXLOlujxV7fZS/ujnNQ9xe4xdbJQXluzs728cbi120OK26gbGbCvz6LBkf/wfFtkYi5HvIhAd4HcZXrhbPoWwMcsXOsy2lP2aoFtEVkcN9CUOPmVFmGRbpBBVKw8DY5SWEJWM8oCk+M4wlBn16/7GK475AUbc8jV2i3ugCjnNoI1OI4u8pN1nULB+izLH25c6X" }
+RADIUS_API_KEY = { provider = "gcp-kms", value = "CiQATNIwQRQ5ge7FWrZqrNIbO5yE6M4jjIcfOylj3vv4vt96MrYSigQA9f5M8XKPTXiFwWdDrE9AfIlUz+PPK/Qyo1G1NG+WfqI5/vMF1/JJdS+Rx7VrU/zqPgYSrLpj0B6BLbvnDcXK4nb+qfeIhn6q+bziKd3f4YIJ70gZKTpEeP/p/LIdeDU2qu/XnQ8pQJl7VUFAAp8zZfqCooxBy0Ixy4o7XnD6L+RRguzlSlJ82JlfM1tuTbaZYabY5lX1e/QqeSGP0wqs6y33fXTmAkNsyImtyEz+T4lCUFr1Oqzv7SxPTXJ1pTY/wyaAXDjBPmKWBHZr697wuxNWiXFB6gFaFi4XgRhf4KP+jbz+gtoMuK7cZmJ5Nkf30uwojfVxMDI2ZdUNV/yZaXUkDk05G0jqs4BaDIvf2bXr64PWImHAJqsDKVSEZHNrmvFeoBb99Ll1lmRZkfTTlOzKdVAKiyifF2tSIarGiz6YxagNAJ6bJaBcSzFi7x9SZj0I+gw0Qf+8er+i5BeZeV1zPfEuVAHIpdNrs/ZTubZxmqRy3ZemtTcved3uogKsjMiYQP6D455UKBfgDB9KloAQuCVbQ2VrUdCGf83jFDX8QH2PUzXGJHeDNOZ4vJN+7b/b/2siBu+KZRueAgcOSAXP6xirOxZTxlEDTrejkcjLY3NbeZXu9vGeQIbdANmJK9WBZPuL0tqGwpKC+p/cqu0WhxXKEG5niOrTGFLN5fIG3lY7cP/RPFk=", env = false }
+VERCEL_TOKEN = { provider = "gcp-kms", value = "CiQATNIwQarplEGgrSVqIrHXRLWW3pRA/cJ4RdMV1bDoDT9QSOESZQD1/kzxJCOME7pnOLmYBpdRrAnEs+No2u1TzSeHJF2YPj3rx4IzgiSsyXE/EZw3ki2e0FhAuqAWRhPGvxF0fwzKB5JQ3GcuXaavvF0YYiMAud8p1CLDbJUnx1x4DCrLcRSOgMWn" }
+GITHUB_ENTERPRISE_TOKEN = { provider = "gcp-kms", value = "CiQATNIwQZxYQ+ph9b7uIQWSi7azOi/xstt8eL1aecL0RvY3ROkSUQD1/kzxkwxOxvbjImLV+dIFqdZ9bph7kq/Fq5hB1ZNrnY564MQkYZ2qeHOzYdLnBwkAkp7i8R9YYIn/zBT+MfjEpOsJO6ePxiuigXzxt0CgeA==", env = false }
+GITHUB_TOKEN = { provider = "gcp-kms", value = "CiQATNIwQVNE5u+VulorH0sEylptc5RkvMFTWdSEm9ePFsPqcDsSUQD1/kzxtOWGNSjgH6x+vLmLJsQI7rtA4wzas8rIBqJKV87iX+PEecLLTyeEgvskMhZN160Gzz7isUbJlRGqyLQQK0KFPyp2aDCRgXeniFTKcw==", env = false }
+OPENROUTER_API_KEY = { provider = "gcp-kms", value = "CiQATNIwQd/lPSg2gOKXXpLmAVCNw+wBNOuT0Jjx+z9BOwlZPuQScgD1/kzxLlHSiEXRKVJtqSQmvziUl0zp/5unS4Q2z4Z2X9KCs0vOOMhs/58vNKXuwPgAcBP6P3crcHlVQ7qsdUfIv78voln4LjWjBeXB+fEpOeBBYjo22nuyikF5AOiGGXva58q3gVfMyfpFRzoh4n+IvQ==", env = false }
+ANTHROPIC_API_KEY = { provider = "gcp-kms", value = "CiQATNIwQWcGwzpF/h3l1+lf0bP2S1Y14nWNNmJTwd/nA6JmYsQSkwEA9f5M8U/d4P/uabU5wqWlyO/H5hxMlM4OjLBy0fVhSWBhB7SVvCigcecGecZelMfGTbkkZsp/u/k3hp2v+wmJqkLSWplaNFlDvQGwC3mfSCoAz3ANZGyyqXEMEDvPfrKXt3aoqKZ6IRD07WwT2x29JGiQw7TshYktTktuG/3LTGYXH0Ck7PV9ypFyiIhPhpwAVH8=", env = false }

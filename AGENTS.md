@@ -3,16 +3,31 @@
 NixOS and Home Manager config; `README.md` describes the layout. `CLAUDE.md` links
 here.
 
-- Apply changes with `rebuild` (`nh os switch` on NixOS, `nh home switch`
-  elsewhere). Flakes only see files git tracks, so `git add -N` new files first.
+- Apply changes with `rebuild` (`nh os switch` on NixOS, `nh darwin switch` on
+  the Macs, `nh home switch` elsewhere). Flakes only see files git tracks, so
+  `git add -N` new files first.
+- One config, several platforms: x86_64-linux (NixOS-WSL, other Linux) and
+  aarch64-darwin (the Macs). A change to `modules/home` reaches all of them, so
+  check that every configuration still evaluates:
+  `nix flake check --no-build --all-systems` works from any machine. Format with
+  `nix fmt`. Guard platform-specific code with
+  `pkgs.stdenv.hostPlatform.isDarwin`/`isLinux` (or `$OSTYPE` in scripts).
+- `modules/home/core.nix` is the portable part (shells, editors, agents, CLI
+  tools); keep anything that needs a secret, a login or a background service out
+  of it and in `modules/home/default.nix`.
 - After every successful `rebuild`, run `cache-push`. It uploads the result to
   nixos-rodat.cachix.org, our binary cache, skipping whatever is already there
   or on cache.nixos.org. It needs no sudo, and is part of finishing the change.
 - CI (`.github/workflows/build.yml`) also builds every configuration on pushes to
-  main and on pull requests, and pushes it to nixos-rodat. It takes the list from
-  the flake's `checks`, which is generated from `nixosConfigurations` and
+  main and on pull requests, each on a runner of its own system (Ubuntu, macOS),
+  and pushes it to nixos-rodat. It takes the list from the flake's `checks`,
+  which is generated from `nixosConfigurations`, `darwinConfigurations` and
   `homeConfigurations`, so a new host or machine entry is cached without editing
   CI. Keep it that way: don't hard-code configurations in the workflow.
+- Sandboxes (Modal, Vercel) don't switch: they start from the image in
+  `hosts/sandbox`, which `.github/workflows/sandbox-image.yml` publishes on
+  pushes to main. Change the sandbox through `modules/home/core.nix` or
+  `hosts/sandbox`, and test with `nix build .#sandbox-image && ./result | docker load`.
 - `modules/binary-caches.nix` is the only list of binary caches. Add or change
   caches there and nowhere else, and don't run `cachix use`. CI reads it too.
 - Skills in `.agents/skills/` (also linked from `.claude/skills/`):

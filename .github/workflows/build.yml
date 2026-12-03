@@ -1,8 +1,9 @@
-# Builds every x86_64-linux configuration (the flake's `checks`) on pushes to
-# main and on pull requests, and pushes each with its whole closure to
-# nixos-rodat.cachix.org, as `cache-push` does on a machine. Machines then
-# download instead of building when they `rebuild`, and a configuration that
-# doesn't build fails here before anyone switches to it.
+# Builds every configuration (the flake's `checks`) on pushes to main and on
+# pull requests, each on a runner of its own system: x86_64-linux on Ubuntu,
+# aarch64-darwin on macOS (Apple silicon). Each is pushed with its whole
+# closure to nixos-rodat.cachix.org, as `cache-push` does on a machine.
+# Machines then download instead of building when they `rebuild`, and a
+# configuration that doesn't build fails here before anyone switches to it.
 #
 # A configuration that is already in the cache, because a machine ran
 # `cache-push` or an earlier run built it, isn't built again.
@@ -27,12 +28,17 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
     steps:
       # A NixOS system's closure is several GB. The runner image ships
       # toolchains this job doesn't use.
       - name: Free disk space
+        if: runner.os == 'Linux'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
           df -h /
@@ -48,7 +54,11 @@ jobs:
           nix eval --raw -f modules/binary-caches.nix \
             --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
             | sudo tee -a /etc/nix/nix.conf
-          sudo systemctl restart nix-daemon
+          if [[ $RUNNER_OS == macOS ]]; then
+            sudo launchctl kickstart -k system/org.nixos.nix-daemon
+          else
+            sudo systemctl restart nix-daemon
+          fi
 
       - name: Build and push
         env:
@@ -60,8 +70,15 @@ jobs:
             echo "::warning::No CACHIX_AUTH_TOKEN secret: building without pushing."
           fi
 
-          for name in $(nix eval --json .#checks.x86_64-linux --apply builtins.attrNames | jq -r '.[]'); do
-            attr=".#checks.x86_64-linux.\"$name\""
+          system=$(nix eval --impure --raw --expr builtins.currentSystem)
+          # shellcheck disable=SC2016 # ${...} is Nix interpolation
+          names=$(nix eval --json .#checks --apply "c: builtins.attrNames (c.\${\"$system\"} or { })" | jq -r '.[]')
+          if [[ -z $names ]]; then
+            echo "::notice::No configurations for $system"
+          fi
+
+          for name in $names; do
+            attr=".#checks.$system.\"$name\""
             out=$(nix eval --raw "$attr.outPath")
             hash=$(basename "$out" | cut -d- -f1)
             if curl -sf -o /dev/null "https://$cache.cachix.org/$hash.narinfo"; then

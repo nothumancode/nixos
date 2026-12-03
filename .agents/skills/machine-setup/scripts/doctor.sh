@@ -31,8 +31,11 @@ line() {
 }
 have() { command -v "$1" >/dev/null 2>&1; }
 # Network calls are time-limited, so an offline machine doesn't hang. timeout
-# runs programs, not shell functions.
-limit() { timeout "${DOCTOR_TIMEOUT:-25}" "$@"; }
+# runs programs, not shell functions. macOS has no timeout until the config
+# brings coreutils, so there the calls run unlimited.
+limit() {
+  if have timeout; then timeout "${DOCTOR_TIMEOUT:-25}" "$@"; else "$@"; fi
+}
 nixf() { nix --extra-experimental-features 'nix-command flakes' "$@"; }
 export CLOUDSDK_CORE_DISABLE_PROMPTS=1
 
@@ -46,18 +49,28 @@ if [[ -n ${WSL_DISTRO_NAME:-} ]] || grep -qi microsoft /proc/sys/kernel/osreleas
 fi
 nixos=false
 [[ -e /etc/NIXOS ]] && nixos=true
-os_name=$(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}")
+darwin=false
+[[ $(uname -s) == Darwin ]] && darwin=true
+if $darwin; then
+  os_name="macOS $(sw_vers -productVersion 2>/dev/null)"
+else
+  os_name=$(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}")
+fi
 line info platform "$os_name$($wsl && echo " on WSL (${WSL_DISTRO_NAME:-?})"), $(uname -m), user $USER, host $(hostname)"
 
 # --- Bootstrap ----------------------------------------------------------------
 section Bootstrap
 
-user_systemd=false
-if [[ $(systemctl --user is-system-running 2>/dev/null) =~ ^(running|degraded|starting)$ ]]; then
-  user_systemd=true
+# User services (sops-nix, cns) run under systemd on Linux and launchd on macOS.
+user_services=false
+if $darwin; then
+  user_services=true
+  line ok user-services "launchd runs user agents"
+elif [[ $(systemctl --user is-system-running 2>/dev/null) =~ ^(running|degraded|starting)$ ]]; then
+  user_services=true
   line ok systemd-user "user services can run"
 else
-  line todo systemd-user "no systemd user manager (sops-nix and the WIF timer need one)"
+  line todo systemd-user "no systemd user manager (sops-nix needs one)"
 fi
 
 nix_ok=false
@@ -119,7 +132,7 @@ else
     line todo binary-caches "modules/binary-caches.nix doesn't evaluate"
   elif ((${#missing_caches[@]} == 0)); then
     line ok binary-caches "the daemon uses $(cut -d' ' -f1 <<<"$caches" | paste -sd' ')"
-  elif $nixos; then
+  elif $nixos || $darwin; then
     line todo binary-caches "/etc/nix/nix.conf lacks ${missing_caches[*]} (the config adds them: rebuild or first switch)"
   else
     line todo binary-caches "/etc/nix/nix.conf lacks ${missing_caches[*]} (or its key)"
@@ -139,6 +152,11 @@ else
     for v in "${NH_OS_FLAKE:-}" "${NH_FLAKE:-}"; do [[ $v == *#* ]] && candidates+=("${v##*#}"); done
     candidates+=("$(hostname)")
     $wsl && candidates+=(rodat) # hosts/wsl; NixOS-WSL's hostname is "nixos"
+  elif $darwin; then
+    names=$(nixf eval --json "$repo#darwinConfigurations" --apply builtins.attrNames 2>/dev/null)
+    candidates=()
+    for v in "${NH_DARWIN_FLAKE:-}" "${NH_FLAKE:-}"; do [[ $v == *#* ]] && candidates+=("${v##*#}"); done
+    candidates+=("$(hostname -s)")
   else
     names=$(nixf eval --json "$repo#homeConfigurations" --apply builtins.attrNames 2>/dev/null)
     candidates=("$USER@$(hostname)" "$USER")
@@ -149,15 +167,21 @@ else
   done
   if [[ -z $name ]]; then
     line todo config "no entry for this machine in flake.nix (tried: ${candidates[*]}; have: $names)"
-  elif $nixos; then
-    cfg="nixosConfigurations.\"$name\""
+  elif $nixos || $darwin; then
+    if $darwin; then
+      cfg="darwinConfigurations.\"$name\""
+      applied=$([[ -e /run/current-system/darwin-version ]] && echo true || echo false)
+    else
+      cfg="nixosConfigurations.\"$name\""
+      applied=$([[ -e /etc/profiles/per-user/$USER/bin/nh ]] && echo true || echo false)
+    fi
     want=$(nixf eval --raw "$repo#$cfg.config.system.build.toplevel.outPath" 2>/dev/null)
-    current=$(readlink -f /run/current-system)
+    current=$(readlink -f /run/current-system 2>/dev/null)
     if [[ -z $want ]]; then
       line todo config "#$name doesn't evaluate: run \`nix eval '$repo#$cfg.config.system.build.toplevel'\` for the error"
     elif [[ $want == "$current" ]]; then
       line ok config "running #$name, matching the repo"
-    elif [[ -e /etc/profiles/per-user/$USER/bin/nh ]]; then
+    elif $applied; then
       line todo config "the running system differs from the repo's #$name: rebuild"
     else
       line todo config "#$name has never been applied: first switch"
@@ -182,7 +206,10 @@ else
   fi
 
   if [[ -n $cfg ]]; then
-    enabled=$(nixf eval "$repo#$cfg.config.zscaler.enable" 2>/dev/null)
+    # nix-darwin has no system-level zscaler option; the Home Manager one counts.
+    zscaler_option=config.zscaler.enable
+    $darwin && zscaler_option="config.home-manager.users.\"$USER\".zscaler.enable"
+    enabled=$(nixf eval "$repo#$cfg.$zscaler_option" 2>/dev/null)
     if $zscaler && [[ $enabled != true ]]; then
       line todo zscaler-config "this network uses Zscaler, but the machine's config doesn't set zscaler.enable"
     elif ! $zscaler && [[ $enabled == true ]]; then
@@ -278,9 +305,16 @@ else
 fi
 
 secrets_dir=${XDG_CONFIG_HOME:-$HOME/.config}/sops-nix/secrets
-if ! $user_systemd; then
+# The sops-nix service: a systemd unit on Linux, a launchd agent on macOS.
+sops_service=false
+if $darwin; then
+  [[ -e $HOME/Library/LaunchAgents/org.nix-community.home.sops-nix.plist ]] && sops_service=true
+elif systemctl --user cat sops-nix.service >/dev/null 2>&1; then
+  sops_service=true
+fi
+if ! $user_services; then
   line skip sops-nix "needs systemd-user"
-elif systemctl --user cat sops-nix.service >/dev/null 2>&1 && [[ -f $env_file ]]; then
+elif $sops_service && [[ -f $env_file ]]; then
   missing=()
   total=0
   # Top-level keys of the sops file, as in modules/home/secrets.nix.
@@ -323,7 +357,7 @@ else
   line skip cachix "needs curl and the CACHIX_AUTH_TOKEN secret"
 fi
 
-if $nixos; then
+if $nixos || $darwin; then
   running=$(readlink -f /run/current-system 2>/dev/null) running_what="system"
 else
   running=$(readlink -f "${XDG_STATE_HOME:-$HOME/.local/state}/home-manager/gcroots/current-home" 2>/dev/null)
@@ -335,28 +369,6 @@ elif limit curl -sf -o /dev/null "$cachix_cache/$(basename "$running" | cut -d- 
   line ok cache-push "the running $running_what is in ${cachix_cache#https://}"
 else
   line todo cache-push "the running $running_what isn't in ${cachix_cache#https://} yet"
-fi
-
-shopt -s nullglob
-wif_settings=("$HOME"/.claude/settings-wif-*.json)
-if ! $user_systemd; then
-  line skip claude-wif "needs systemd-user"
-elif ((${#wif_settings[@]})); then
-  if ! systemctl --user is-active --quiet anthropic-identity-token.timer 2>/dev/null; then
-    line todo claude-wif "anthropic-identity-token.timer isn't active"
-  fi
-  for f in "${wif_settings[@]}"; do
-    account=${f##*/settings-wif-}
-    account=${account%.json}
-    token=${XDG_CONFIG_HOME:-$HOME/.config}/anthropic/gcp-identity-token-$account
-    if [[ -s $token && -n $(find "$token" -mmin -60 2>/dev/null) ]]; then
-      line ok "claude-wif:$account" "ID token refreshed $((($(date +%s) - $(stat -c %Y "$token")) / 60)) min ago"
-    else
-      line todo "claude-wif:$account" "ID token missing or older than an hour"
-    fi
-  done
-else
-  line skip claude-wif "comes with the config"
 fi
 
 if $nixos; then
@@ -375,7 +387,7 @@ if $nixos; then
     line todo docker "\`docker info\` fails"
   fi
 else
-  line skip docker "the config only manages Docker on NixOS"
+  line skip docker "the config only manages Docker on NixOS (on macOS, install Docker Desktop or OrbStack yourself)"
 fi
 
 # --- Extras -------------------------------------------------------------------
@@ -383,9 +395,9 @@ section Extras
 
 if ! have cns; then
   line skip cns "comes with the config"
-elif ! $user_systemd; then
+elif ! $user_services; then
   line skip cns "needs systemd-user"
-elif ! systemctl --user is-active --quiet cns 2>/dev/null; then
+elif ! $darwin && ! systemctl --user is-active --quiet cns 2>/dev/null; then
   line todo cns "cns.service (the paired-device daemon) isn't running"
 elif limit cns doctor >/dev/null 2>&1; then
   line ok cns "daemon running; \`cns status\` lists pairings"
@@ -415,6 +427,12 @@ if $wsl && have cmd.exe; then
     line ok font-windows "GeistMono Nerd Font is installed on Windows"
   else
     line todo font-windows "GeistMono Nerd Font isn't installed on Windows (terminal icons)"
+  fi
+elif $darwin; then
+  if compgen -G '/Library/Fonts/Nix Fonts/GeistMonoNerdFont*' >/dev/null; then
+    line ok font "GeistMono Nerd Font is installed"
+  else
+    line skip font "comes with the config"
   fi
 elif have fc-list; then
   if fc-list : family 2>/dev/null | grep -qi 'GeistMono Nerd'; then

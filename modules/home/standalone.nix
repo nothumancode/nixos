@@ -29,7 +29,7 @@
     enable = true;
     flake = "${config.home.homeDirectory}/nixos";
   };
-  programs.bash.shellAliases.rebuild = "nh home switch";
+  home.shellAliases.rebuild = "nh home switch";
 
   # Geist Mono (matches the Neovim theme) with Nerd Font icons.
   fonts.fontconfig.enable = true;

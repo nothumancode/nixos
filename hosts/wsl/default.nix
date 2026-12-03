@@ -18,6 +18,16 @@
   # The work network intercepts TLS with Zscaler.
   zscaler.enable = true;
 
+  # The VM has 16 threads and 11 GiB of RAM. Nix's defaults (max-jobs = auto,
+  # cores = 0) let 16 builds run at once with 16 compiler processes each, and a
+  # rebuild that compiled fnox from source froze the machine. At most 4 builds
+  # of 4 cores each keeps to 16 threads in all; nh (`rebuild`) and any other
+  # nix command use these. Memory limits: modules/nixos.
+  nix.settings = {
+    max-jobs = 4;
+    cores = 4;
+  };
+
   # The hostname is "nixos", so nh needs the configuration name.
   programs.nh.flake = "/home/rodat/nixos#rodat";
 

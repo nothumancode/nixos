@@ -1,0 +1,82 @@
+# Publishes the sandbox image (packages.x86_64-linux.sandbox-image,
+# hosts/sandbox) on pushes to main, tagged with the commit and `latest`:
+#
+#   ghcr.io/<owner>/sandbox            for Modal (Image.from_registry)
+#   $VCR_REPOSITORY (vcr.vercel.com)   for Vercel Sandbox, which only runs
+#                                      images from its own registry
+#
+# Vercel is skipped until the repository variables VERCEL_TEAM_ID and
+# VCR_REPOSITORY (vcr.vercel.com/<team-slug>/<project>/sandbox) are set and the
+# team has a VCR OIDC policy with write access for this repository.
+#
+# The image's store paths come from the binary caches, so this mostly
+# downloads; the build workflow has already pushed them.
+name: Sandbox image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write # GHCR
+  id-token: write # VCR login through OIDC
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      - name: Use the binary caches
+        run: |
+          # shellcheck disable=SC2016 # ${...} is Nix interpolation
+          nix eval --raw -f modules/binary-caches.nix \
+            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
+            | sudo tee -a /etc/nix/nix.conf
+          sudo systemctl restart nix-daemon
+
+      - name: Build
+        run: nix build --print-build-logs .#sandbox-image
+
+      - name: Push to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sandbox
+          # The source is a local archive, so there are no signatures to check.
+          skopeo() { nix run --inputs-from . nixpkgs#skopeo -- --insecure-policy "$@"; }
+          skopeo login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
+          ./result | skopeo copy docker-archive:/dev/stdin "docker://$repo:$GITHUB_SHA"
+          skopeo copy "docker://$repo:$GITHUB_SHA" "docker://$repo:latest"
+          echo "::notice::$repo:$GITHUB_SHA"
+
+      - name: Log in to VCR
+        if: vars.VERCEL_TEAM_ID != '' && vars.VCR_REPOSITORY != ''
+        # Logs Docker in; skopeo reads its credentials.
+        uses: vercel/vcr-action/login@6888f841cb0d2255ef9dab40f068cba07234ef47 # v1.1.0
+        with:
+          team: ${{ vars.VERCEL_TEAM_ID }}
+
+      # zstd, as Vercel recommends for VCR.
+      - name: Push to VCR
+        if: vars.VERCEL_TEAM_ID != '' && vars.VCR_REPOSITORY != ''
+        env:
+          REPO: ${{ vars.VCR_REPOSITORY }}
+        run: |
+          set -euo pipefail
+          # The source is a local archive, so there are no signatures to check.
+          skopeo() { nix run --inputs-from . nixpkgs#skopeo -- --insecure-policy "$@"; }
+          ./result | skopeo copy --dest-compress-format zstd \
+            docker-archive:/dev/stdin "docker://$REPO:$GITHUB_SHA"
+          skopeo copy "docker://$REPO:$GITHUB_SHA" "docker://$REPO:latest"
+          echo "::notice::$REPO:$GITHUB_SHA"

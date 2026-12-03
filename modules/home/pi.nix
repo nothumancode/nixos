@@ -1,9 +1,59 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 let
   piCodingAgent = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;
+
+  # pi packages from npm, pinned and fetched by Nix. pi loads a local path in
+  # place, so it installs nothing when it starts (16 s in a fresh sandbox) and
+  # every machine runs the same versions. None has dependencies of its own; pi
+  # provides their peer dependencies. To update one, change its version and
+  # integrity (`npm view <name>@<version> dist.integrity`).
+  piPackage =
+    {
+      name,
+      version,
+      integrity,
+    }:
+    let
+      base = lib.last (lib.splitString "/" name);
+      tarball = pkgs.fetchurl {
+        url = "https://registry.npmjs.org/${name}/-/${base}-${version}.tgz";
+        hash = integrity;
+      };
+    in
+    pkgs.runCommand "pi-package-${base}-${version}" { } ''
+      mkdir $out
+      tar -xzf ${tarball} -C $out --strip-components=1
+    '';
+  piPackages = map piPackage [
+    {
+      name = "pi-acp-provider";
+      version = "1.2.1";
+      integrity = "sha512-a0Cs4q4stJOezSMN856zpis2uBdforO3Mi4kAFaQ+b9ErSxQ8XdjDNGmXnQnXKD1gAagLCMJUbXcmIJUbAe51g==";
+    }
+    {
+      name = "@nothumanwork/pi-worktree";
+      version = "0.1.0";
+      integrity = "sha512-//SQujyV5Ukt6FQ1PmTqjXJi05PyvyEY3BHpkpF7/6/Jc170P1auMcAdGY9Fy6kzsumFZRFFpSglQlhsiV+Cag==";
+    }
+    {
+      name = "@nothumanwork/pi-idle-compaction";
+      version = "0.1.0";
+      integrity = "sha512-BSbpdZUa4PKEdsndDDlY9Wj8FVA8EZ6Fv+5XHrME3kC18nrrTH4LC3tfX1ViPDt1GWDSdseN2fz0dsCCxC3aYg==";
+    }
+  ];
   defaultModel = "gpt-6.2-astra";
   defaultProvider = "openai";
   defaultThinkingLevel = "xhigh";
+  # The Radius MCP server signs in through pi's radius provider
+  # (auth.provider), so it sends whatever credential the provider has, as
+  # `Authorization: Bearer`: the stored `/login radius` first, otherwise
+  # RADIUS_API_KEY (sandboxes). With neither, pi asks to sign in; nothing here
+  # needs the variable at activation.
   mcpJson = builtins.toJSON {
     mcpServers = {
       radius = {
@@ -48,11 +98,7 @@ in
       defaultProjectTrust = "always";
       defaultTools = [ "+codemode" ];
       terminal.showTerminalProgress = true;
-      packages = [
-        "npm:pi-acp-provider"
-        "npm:@nothumanwork/pi-worktree"
-        "npm:@nothumanwork/pi-idle-compaction"
-      ];
+      packages = map toString piPackages;
       idleCompaction = {
         enabled = true;
         tokenThreshold = 100000;

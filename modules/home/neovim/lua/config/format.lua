@@ -1,5 +1,5 @@
 -- Format on save with each ecosystem's standard formatter. Project config
--- files (.prettierrc, ruff.toml/pyproject.toml, rustfmt.toml, .editorconfig,
+-- files (.prettierrc, ruff.toml/pyproject.toml, .editorconfig,
 -- stylua.toml) are respected; these are only the defaults.
 local web = { "prettierd", "prettier", stop_after_first = true }
 
@@ -7,7 +7,6 @@ require("conform").setup({
   formatters_by_ft = {
     nix = { "nixfmt" }, -- official Nix style (RFC 166)
     python = { "ruff_organize_imports", "ruff_format" }, -- Black-compatible
-    rust = { "rustfmt" },
     sh = { "shfmt" },
     bash = { "shfmt" },
     javascript = web,

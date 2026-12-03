@@ -3,7 +3,7 @@
 #
 # tmux also sends every copy to the terminal as OSC 52 (set-clipboard), which
 # covers SSH and terminals that allow it. This covers the rest: Windows from
-# WSL, then Wayland, then X11.
+# WSL, macOS, then Wayland, then X11.
 
 if [[ -n ${WSL_DISTRO_NAME:-} ]]; then
   fix_wsl_interop
@@ -24,6 +24,8 @@ if [[ -n ${WSL_DISTRO_NAME:-} ]]; then
   else
     printf '%s' "$text" | "$(command -v clip.exe || echo /mnt/c/Windows/System32/clip.exe)"
   fi
+elif [[ $OSTYPE == darwin* ]]; then
+  exec /usr/bin/pbcopy
 elif [[ -n ${WAYLAND_DISPLAY:-} ]] && command -v wl-copy >/dev/null; then
   exec wl-copy
 elif [[ -n ${DISPLAY:-} ]] && command -v xclip >/dev/null; then

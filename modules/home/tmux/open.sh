@@ -1,5 +1,6 @@
 # tmux-open: open the URL or path on stdin (tmux-fingers: Ctrl + hint). On
-# WSL that's the Windows browser or Explorer, elsewhere xdg-open. Relative paths
+# WSL that's the Windows browser or Explorer, on macOS `open`, elsewhere
+# xdg-open. Relative paths
 # are relative to the pane's directory; a trailing :line[:column] is dropped.
 
 target=$(cat)
@@ -18,6 +19,8 @@ if [[ -n ${WSL_DISTRO_NAME:-} ]]; then
   explorer=$(command -v explorer.exe || echo /mnt/c/Windows/explorer.exe)
   # explorer.exe exits with 1 even when it worked.
   "$explorer" "$target" || true
+elif [[ $OSTYPE == darwin* ]]; then
+  exec /usr/bin/open "$target"
 elif command -v xdg-open >/dev/null; then
   exec xdg-open "$target"
 else

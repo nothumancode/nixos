@@ -1,17 +1,22 @@
 # nixos
 
-NixOS and Home Manager configuration for rodat. The same Home Manager setup
-runs on NixOS hosts (including NixOS-WSL) and, standalone, on any other Linux
-distribution with Nix.
+NixOS, nix-darwin and Home Manager configuration for rodat. The same Home
+Manager setup runs on NixOS hosts (including NixOS-WSL), on the Macs through
+nix-darwin, and standalone on any other Linux distribution with Nix.
 
 ```
-flake.nix               nixosConfigurations (NixOS) and homeConfigurations (other Linux)
+flake.nix               nixosConfigurations (NixOS), darwinConfigurations (Macs), homeConfigurations (other Linux)
 hosts/wsl/              NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
+hosts/studio/, hosts/mini/   the Mac Studio and Mac mini (aarch64-darwin)
+hosts/sandbox/          the sandbox image for Modal and Vercel; see Sandboxes below
 modules/nixos/          shared by every NixOS host: Nix, user, Home Manager, nh, Docker, fonts
-modules/home/           shared by every machine: shell, git/gh, Neovim, tmux, Claude, pi, Rex, cns, wit, ...
+modules/darwin/         shared by every Mac: Nix, user, Home Manager, nh, zsh, fonts
+modules/home/core.nix   the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, pi, wit, CLI tools
+modules/home/           every machine: core.nix plus secrets, cache-push, gcloud, Rex, cns
 modules/home/standalone.nix   only for Linux without NixOS
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`)
 modules/binary-caches.nix   the binary caches every machine pulls from; see Binary caches below
+pkgs/                   packages nixpkgs lacks or lags on (fnox: upstream's release binaries)
 secrets/                sops files encrypted with GCP KMS (.sops.yaml); see Secrets below
 .agents/skills/         instructions for coding agents (also linked from .claude/skills/)
 .agents/ledger.md       what agents learned that the code doesn't show; see AGENTS.md
@@ -19,7 +24,7 @@ secrets/                sops files encrypted with GCP KMS (.sops.yaml); see Secr
 ```
 
 After the first switch, `rebuild` applies changes: `nh os switch` on NixOS,
-`nh home switch` elsewhere. Then `cache-push` uploads the result to our binary
+`nh darwin switch` on the Macs, `nh home switch` elsewhere. Then `cache-push` uploads the result to our binary
 cache. The checkout is expected at `~/nixos`.
 
 ## Set up a machine
@@ -49,24 +54,50 @@ Other kinds of secrets, how to use them in config files and services, and
 troubleshooting are covered in `.agents/skills/sops-secrets/SKILL.md`, which
 coding agents also load.
 
+Edit `~/nixos/fnox.toml` to change fnox's global configuration. Home Manager
+links `~/.config/fnox/config.toml` to that file; edits need no rebuild. Keep
+plaintext secrets out of it: use encrypted values or provider references instead.
+fnox itself is upstream's release binary, not nixpkgs' older build;
+`pkgs/fnox/update.sh` moves it to the latest release, then `rebuild`.
+
 ## Binary caches
 
 Every machine pulls from the caches in `modules/binary-caches.nix`: numtide's
 (Claude Code and pi) and our own public Cachix cache,
-[nixos-rodat.cachix.org](https://nixos-rodat.cachix.org). NixOS hosts get them
-from the config. Other distros need them in `/etc/nix/nix.conf`, which
+[nixos-rodat.cachix.org](https://nixos-rodat.cachix.org). NixOS hosts and Macs
+get them from the config. Other distros need them in `/etc/nix/nix.conf`, which
 `machine-setup` handles. Add new caches to that file only, and don't use
 `cachix use`.
 
-After every `rebuild`, run `cache-push`. It uploads the running NixOS system
-(or, without NixOS, the current Home Manager generation) with everything it
+After every `rebuild`, run `cache-push`. It uploads the running NixOS or
+nix-darwin system (otherwise the current Home Manager generation) with everything it
 needs, except what nixos-rodat or cache.nixos.org already has.
 `cache-push ./result` pushes other builds. It authenticates with
 `CACHIX_AUTH_TOKEN` from `secrets/env.yaml`.
 
 CI (`.github/workflows/build.yml`) does the same on GitHub for every push to
-main and every pull request. It builds each x86_64 configuration in the flake's
-`checks`, skips any already in the cache, and pushes the rest. It needs the
+main and every pull request. It builds each configuration in the flake's
+`checks` on a runner of its system (Ubuntu for x86_64-linux, macOS for
+aarch64-darwin), skips any already in the cache, and pushes the rest. It needs the
 repository secret `CACHIX_AUTH_TOKEN`. The cache is public: anyone with a
 store path's hash can download it, including generated config files and Claude
 Code.
+
+## Sandboxes
+
+`hosts/sandbox` builds an image for Modal and Vercel sandboxes: the portable
+core (bash and zsh, Neovim, tmux, Claude Code, pi, gh, Nix) for root, with
+Home Manager's files already linked, so a sandbox starts with nothing to
+install or activate. CI publishes it on every push to main
+(`.github/workflows/sandbox-image.yml`), tagged with the commit and `latest`.
+Pin the commit tag for reproducible sandboxes.
+
+- Modal: `modal.Image.from_registry("ghcr.io/nothumancode/sandbox:<commit>")`.
+- Vercel: `Sandbox.create({ image: "vcr.vercel.com/<team>/<project>/sandbox:<commit>" })`,
+  once the workflow's VCR variables are set.
+
+Secrets come from the platform as environment variables (Modal Secrets,
+Vercel `env`), not sops, and each is optional: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`,
+`OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `RADIUS_API_KEY` (pi and its Radius MCP
+server), `GH_TOKEN`. To try it locally:
+`nix build .#sandbox-image && ./result | docker load`.

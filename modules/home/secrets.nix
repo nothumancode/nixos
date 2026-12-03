@@ -4,8 +4,9 @@
 # .agents/skills/sops-secrets covers the details.
 #
 # The files are encrypted with GCP KMS (.sops.yaml). On every switch and login,
-# the sops-nix user service decrypts them into $XDG_RUNTIME_DIR (tmpfs) and
-# points ~/.config/sops-nix/secrets/<name> at them. sops authenticates with
+# the sops-nix user service decrypts them into $XDG_RUNTIME_DIR (tmpfs; on
+# macOS the per-user temporary directory) and points
+# ~/.config/sops-nix/secrets/<name> at them. sops authenticates with
 # Application Default Credentials (`gcloud auth application-default login`).
 {
   config,
@@ -37,6 +38,16 @@ let
     export SOPS_EDITOR="''${SOPS_EDITOR:-nvim --clean -n}"
     exec ${lib.getExe pkgs.sops} "$@"
   '';
+
+  exports = lib.concatMapStrings (
+    name:
+    let
+      path = lib.escapeShellArg config.sops.secrets.${name}.path;
+    in
+    ''
+      if [[ -r ${path} ]]; then export ${name}="$(<${path})"; fi
+    ''
+  ) envNames;
 in
 {
   imports = [ inputs.sops-nix.homeManagerModules.sops ];
@@ -46,7 +57,10 @@ in
     message = "secrets/env.yaml: `${name}` is not a valid environment variable name.";
   }) envNames;
 
-  home.packages = [ sops ];
+  home.packages = [
+    pkgs.age
+    sops
+  ];
 
   sops = {
     defaultSopsFile = envFile;
@@ -57,14 +71,18 @@ in
   };
 
   # A secret whose file is missing (the service hasn't run yet, or KMS was
-  # unreachable) is left unset.
-  programs.bash.initExtra = lib.concatMapStrings (
-    name:
-    let
-      path = lib.escapeShellArg config.sops.secrets.${name}.path;
-    in
-    ''
-      if [[ -r ${path} ]]; then export ${name}="$(<${path})"; fi
-    ''
-  ) envNames;
+  # unreachable) is left unset. The same lines work in bash and zsh.
+  programs.bash.initExtra = exports;
+  programs.zsh.initContent = exports;
+  # Link to the writable checkout, not the flake's copy in the Nix store.
+  xdg.configFile."fnox/config.toml".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos/fnox.toml";
+
+  programs.fnox = {
+    enable = true;
+    # Upstream's release binary: nixpkgs' fnox is months behind (pkgs/fnox).
+    package = pkgs.callPackage ../../pkgs/fnox/package.nix { };
+    enableBashIntegration = pkgs.stdenv.hostPlatform.isLinux;
+    enableZshIntegration = pkgs.stdenv.hostPlatform.isDarwin;
+  };
 }

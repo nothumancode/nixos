@@ -4,6 +4,8 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
+    nix-darwin.url = "github:nix-darwin/nix-darwin/master";
+    nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -29,11 +31,19 @@
     inputs@{
       self,
       nixpkgs,
+      nix-darwin,
       home-manager,
       ...
     }:
     let
       inherit (nixpkgs) lib;
+
+      pkgsFor =
+        system:
+        import nixpkgs {
+          inherit system;
+          config.allowUnfree = true;
+        };
 
       # A NixOS machine. The host directory imports modules/nixos, which brings
       # in the shared Home Manager config for rodat.
@@ -44,25 +54,32 @@
           modules = [ hostModule ];
         };
 
+      # A Mac. The host directory imports modules/darwin, which brings in the
+      # shared Home Manager config for rodat.
+      mkDarwin =
+        hostModule:
+        nix-darwin.lib.darwinSystem {
+          specialArgs = { inherit inputs; };
+          modules = [ hostModule ];
+        };
+
       # Home Manager on its own, for Linux machines that don't run NixOS.
       mkHome =
         {
           system,
           username ? "rodat",
+          homeDirectory ? "/home/${username}",
           modules ? [ ],
         }:
         home-manager.lib.homeManagerConfiguration {
-          pkgs = import nixpkgs {
-            inherit system;
-            config.allowUnfree = true;
-          };
+          pkgs = pkgsFor system;
           extraSpecialArgs = { inherit inputs; };
           modules = [
             ./modules/home
             ./modules/home/standalone.nix
             {
               home.username = username;
-              home.homeDirectory = "/home/${username}";
+              home.homeDirectory = homeDirectory;
             }
           ]
           ++ modules;
@@ -73,6 +90,13 @@
         # NixOS-WSL. Named "rodat" rather than after its hostname ("nixos"), so
         # nh is pointed at "#rodat" in hosts/wsl.
         rodat = mkNixos ./hosts/wsl;
+      };
+
+      # Each host sets programs.nh.flake to its own name, so the Macs' hostnames
+      # don't matter. First switch: see the machine-setup skill.
+      darwinConfigurations = {
+        studio = mkDarwin ./hosts/studio;
+        mini = mkDarwin ./hosts/mini;
       };
 
       # `nh home switch` and `home-manager switch --flake ~/nixos` pick
@@ -87,13 +111,30 @@
       homeConfigurations = {
         # Any other x86_64 Linux machine where the user is rodat.
         rodat = mkHome { system = "x86_64-linux"; };
+
+        # Modal and Vercel sandboxes: the portable core as root, without
+        # secrets or services. Used through the sandbox image below.
+        sandbox = home-manager.lib.homeManagerConfiguration {
+          pkgs = pkgsFor "x86_64-linux";
+          extraSpecialArgs = { inherit inputs; };
+          modules = [ ./hosts/sandbox/home.nix ];
+        };
+      };
+
+      # The sandbox image, with homeConfigurations.sandbox already applied
+      # (hosts/sandbox/image.nix). CI publishes it on pushes to main.
+      packages.x86_64-linux.sandbox-image = import ./hosts/sandbox/image.nix {
+        inherit lib nixpkgs;
+        pkgs = pkgsFor "x86_64-linux";
+        home = self.homeConfigurations.sandbox;
       };
 
       # Every configuration above, by system: "nixos-<name>" is a NixOS
-      # system, "home-<name>" a Home Manager generation. CI builds the
-      # x86_64-linux ones and pushes them to the binary cache
-      # (.github/workflows/build.yml), so new entries are cached without
-      # touching CI. `nix flake check` builds them too.
+      # system, "darwin-<name>" a nix-darwin system and "home-<name>" a Home
+      # Manager generation. CI builds each system's checks on a runner of that
+      # system and pushes them to the binary cache (.github/workflows/build.yml),
+      # so new entries are cached without touching CI. `nix flake check` builds
+      # them too.
       checks =
         let
           byName =
@@ -104,7 +145,13 @@
         in
         lib.foldl' lib.recursiveUpdate { } (
           byName "nixos" (config: config.config.system.build.toplevel) self.nixosConfigurations
+          ++ byName "darwin" (config: config.config.system.build.toplevel) self.darwinConfigurations
           ++ byName "home" (config: config.activationPackage) self.homeConfigurations
         );
+
+      formatter = lib.genAttrs [
+        "x86_64-linux"
+        "aarch64-darwin"
+      ] (system: nixpkgs.legacyPackages.${system}.nixfmt);
     };
 }

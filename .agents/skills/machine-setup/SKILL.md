@@ -1,6 +1,6 @@
 ---
 name: machine-setup
-description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, or another Linux distribution with standalone Home Manager). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config and pushing it to our Cachix cache (nixos-rodat), and every login and per-machine step (GitHub, gcloud and ADC, sops secrets, Cachix, Claude Code and its WIF tokens, pi, the npm registry, Docker, cns, Rex, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
+description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, a Mac with nix-darwin, or another Linux distribution with standalone Home Manager). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config and pushing it to our Cachix cache (nixos-rodat), and every login and per-machine step (GitHub, gcloud and ADC, sops secrets, Cachix, Claude Code, pi, the npm registry, Docker, cns, Rex, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
 ---
 
 # Machine setup
@@ -56,6 +56,7 @@ can yourself, and give them one step at a time for the rest.
 |---|---|---|
 | NixOS-WSL | `nixosConfigurations.rodat` (`hosts/wsl`) | `nh os switch` |
 | NixOS | `nixosConfigurations.<hostname>` (`hosts/<hostname>`) | `nh os switch` |
+| Mac Studio, Mac mini | `darwinConfigurations.studio` / `.mini` (`hosts/studio`, `hosts/mini`) | `nh darwin switch` |
 | Any other Linux, including another distro on WSL | `homeConfigurations."<user>@<hostname>"`, falling back to `.<user>` (`rodat` is x86_64) | `nh home switch` |
 
 `rebuild` exists once the config is applied. Before that, use the commands in
@@ -71,8 +72,8 @@ don't apply are skipped.
    `wsl --install --from-file nixos.wsl` and open it with `wsl -d NixOS`. You start
    as the user `nixos`; the first switch renames it to `rodat`.
 2. Behind Zscaler, trust its root: see [tls](#tls).
-3. Other distros only: install Nix (see [nix](#nix)), and on WSL enable systemd (see
-   [systemd-user](#systemd-user)).
+3. Other distros and Macs: install Nix (see [nix](#nix)). On WSL, also enable
+   systemd (see [systemd-user](#systemd-user)).
 4. Until the config enables flakes:
    `export NIX_CONFIG='experimental-features = nix-command flakes'`.
 5. Clone the private repo: see [repo](#repo).
@@ -108,6 +109,16 @@ don't apply are skipped.
   works.
 - **NixOS**, after adding the host (see [config](#config)):
   `nix run nixpkgs#nh -- os switch "$HOME/nixos#<hostname>"`.
+- **Mac**, as `rodat`, with the clone at `~/nixos`:
+
+  ```sh
+  nix run nixpkgs#nh -- darwin switch ~/nixos#studio   # or #mini
+  ```
+
+  nix-darwin takes over `/etc/nix/nix.conf`, `/etc/zshrc` and `/etc/bashrc`. If the
+  Nix installer changed them, the first activation stops and names each file; move
+  it aside as it says (`sudo mv /etc/zshrc /etc/zshrc.before-nix-darwin`) and run the
+  switch again. Open a new terminal afterwards.
 - **Other Linux**, after adding a machine entry if needed (see [config](#config)):
 
   ```sh
@@ -117,18 +128,22 @@ don't apply are skipped.
   `-b backup` keeps the distro's own dotfiles, for example `~/.bashrc.backup`. Log
   out and back in afterwards.
 
-On NixOS, `nh` builds as the user and uses sudo only to activate. Plain
+On NixOS and macOS, `nh` builds as the user and uses sudo only to activate. Plain
 `sudo nixos-rebuild` can't read a git checkout the user owns.
 
 ## Items
 
 ### systemd-user
-sops-nix and the WIF timer are systemd user services.
+sops-nix runs as a systemd user service. On macOS it's a launchd agent, which
+needs nothing set up, so the doctor reports `user-services` instead.
 - WSL with another distro: add `[boot]` and `systemd=true` to `/etc/wsl.conf`
   (sudo), then run `wsl --shutdown` in PowerShell.
 - Headless machines: `loginctl enable-linger $USER`.
 
 ### nix
+- Macs: the official installer,
+  `sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install)`. Not
+  Determinate Nix: nix-darwin manages the daemon and `nix.conf` itself.
 - Other distros: install with the official multi-user installer,
   `sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install) --daemon`.
   Behind Zscaler, the system must trust the root first ([tls](#tls)). Open a new
@@ -136,7 +151,8 @@ sops-nix and the WIF timer are systemd user services.
 - "Flakes aren't enabled" before the first switch is expected; use `NIX_CONFIG` as
   in [Bootstrap](#bootstrap) step 4. After the first switch the config enables
   flakes (in `/etc/nix/nix.conf` on NixOS, `~/.config/nix/nix.conf` elsewhere).
-- "Daemon not reachable": `sudo systemctl restart nix-daemon`.
+- "Daemon not reachable": `sudo systemctl restart nix-daemon`; on macOS
+  `sudo launchctl kickstart -k system/org.nixos.nix-daemon`.
 
 ### tls
 Zscaler re-signs TLS on the work network. The root is
@@ -191,7 +207,8 @@ Every machine pulls from the caches in `modules/binary-caches.nix`, the only lis
 them: numtide's (Claude Code and pi) and our own nixos-rodat (whatever `cache-push`
 uploaded from any machine). Without them a switch rebuilds what was already built.
 
-- **NixOS**: `modules/nixos` adds them, so the first switch or a `rebuild` fixes this.
+- **NixOS and Macs**: `modules/nixos` and `modules/darwin` add them, so the first
+  switch or a `rebuild` fixes this.
 - **Other distros**: the daemon only uses caches from its own config, so add them
   to `/etc/nix/nix.conf` (sudo), ideally before the first switch. With Determinate
   Nix, use `/etc/nix/nix.custom.conf` instead.
@@ -244,14 +261,21 @@ either. To add a cache, add it to `modules/binary-caches.nix`.
     Register it in `flake.nix` as `<hostname> = mkNixos ./hosts/<hostname>;`. A user
     created by the installer keeps its password; otherwise run `sudo passwd rodat`.
 
+  - New Mac: copy `hosts/studio` to `hosts/<name>`, change the name in its
+    `programs.nh.flake`, and register it in `flake.nix` as
+    `<name> = mkDarwin ./hosts/<name>;`. CI only has aarch64-darwin runners, so an
+    Intel Mac (`nixpkgs.hostPlatform = "x86_64-darwin"`) builds locally.
+
 ### zscaler-config
 The machine's config needs `zscaler.enable = true`. For NixOS, that's in
-`hosts/<name>/default.nix` (`hosts/wsl` already has it). For other Linux, it's in
+`hosts/<name>/default.nix` (`hosts/wsl` already has it). The Macs aren't behind
+Zscaler, and `modules/darwin` doesn't support it. For other Linux, it's in
 the machine's `homeConfigurations` entry ([config](#config)), and on Fedora/RHEL
 also `zscaler.caBundle = "/etc/pki/tls/certs/ca-bundle.crt"`. Then `rebuild`.
 
 ### hm-activation
-Read `journalctl -u home-manager-$USER -n 50`. Common causes:
+Read `journalctl -u home-manager-$USER -n 50` (on macOS, Home Manager activates
+inside `nh darwin switch`, so its output is there). Common causes:
 - sops couldn't decrypt: fix [adc](#adc) or [kms](#kms), then
   `sudo systemctl restart home-manager-$USER`.
 - A file Home Manager manages already exists: it should have been moved aside as
@@ -266,7 +290,7 @@ work account for `leadforensics.ghe.com`. git uses gh for HTTPS credentials, and
 ### gcloud
 The user runs `gcloud auth login`, with the account that has access to the
 `default-rodat` project (itstomasroda@gmail.com). If no browser opens, use the URL
-it prints. The Claude WIF timer uses this login.
+it prints.
 
 ### gcloud-project
 `gcloud config set project default-rodat`
@@ -274,8 +298,9 @@ it prints. The Claude WIF timer uses this login.
 ### adc
 The user runs `gcloud auth application-default login`, with the same account. sops
 uses it to decrypt `secrets/` with GCP KMS. Afterwards, run
-`systemctl --user restart sops-nix`. On NixOS, if `hm-activation` failed, run
-`sudo systemctl restart home-manager-$USER`.
+`systemctl --user restart sops-nix` (macOS:
+`launchctl kickstart -k gui/$(id -u)/org.nix-community.home.sops-nix`). On NixOS, if
+`hm-activation` failed, run `sudo systemctl restart home-manager-$USER`.
 
 ### kms
 ADC works, but decryption doesn't. The ADC account needs
@@ -288,7 +313,9 @@ Then either log in again with the right account, or have an admin run
 
 ### sops-nix
 Run `systemctl --user restart sops-nix` and read
-`journalctl --user -u sops-nix -n 20`. Most failures come from [adc](#adc) or
+`journalctl --user -u sops-nix -n 20`. On macOS:
+`launchctl kickstart -k gui/$(id -u)/org.nix-community.home.sops-nix`, then read
+`~/Library/Logs/SopsNix/stderr`. Most failures come from [adc](#adc) or
 [kms](#kms). A newly added key also needs a `rebuild`. The variables reach new
 terminals. Adding or changing secrets is covered by the `sops-secrets` skill.
 
@@ -315,16 +342,6 @@ push it's usually quick. `cache-push <path>` pushes other builds, such as `./res
 ### claude
 The user runs `claude auth login`, with the claude.ai subscription.
 
-### claude-wif
-A user timer refreshes the Google ID tokens that the `claude-primary` and
-`claude-dsm` aliases use (`modules/home/claude-wif.nix`). It needs a working
-[gcloud](#gcloud) login with `roles/iam.serviceAccountTokenCreator` on each
-service account (`serviceAccountOpenIdTokenCreator` alone fails: gcloud's
-impersonation also gets an access token). New grants take about a minute. Run `systemctl --user start anthropic-identity-token.service` and
-read `journalctl --user -u anthropic-identity-token -n 20`. If the timer isn't
-active, run `systemctl --user start anthropic-identity-token.timer`. Home Manager already
-enables it, so don't run `enable`.
-
 ### pi
 The user runs `pi auth login <provider>`. openai and radius sign in through the
 browser; add `--no-browser` for a device code. openrouter asks for its API key at a
@@ -337,21 +354,23 @@ new terminal and check with `id -nG`. On WSL, if it's still missing, run
 including this agent.
 
 ### docker
-Only on NixOS. Read `systemctl status docker` and `journalctl -u docker -n 30`. On
+Only on NixOS; on a Mac the user installs Docker Desktop or OrbStack. Read `systemctl status docker` and `journalctl -u docker -n 30`. On
 WSL, a warning that the CLI talks to another engine means Docker Desktop's
 integration is on for this distro. Turn it off in Docker Desktop under Settings >
 Resources > WSL integration (see the comment in `hosts/wsl/default.nix`).
 
 ### cns
-`cns.service` runs the cns daemon (`modules/home/cns.nix`). Run `cns doctor` and
-read `journalctl --user -u cns -n 20`. On WSL, "Port ... is in use" with no process
+`cns.service` runs the cns daemon (`modules/home/cns.nix`); on macOS it's the
+launchd agent `com.thehumanworks.cns`. Run `cns doctor` and read
+`journalctl --user -u cns -n 20`. On WSL, "Port ... is in use" with no process
 here holding it means another distro's daemon: WSL2 distros share one network stack,
 so give this machine's daemon its own `services.cns.port`, as `hosts/wsl` does.
 Don't run `cns up --install`. Pairing devices (`cns pair`) is up to the user.
 
 ### rex
 On WSL, `rex` runs the Windows CLI at the path set in `hosts/wsl/default.nix`. Rex
-must be installed on Windows at that path and running.
+must be installed on Windows at that path and running. On macOS the config
+installs the native Rex CLI.
 
 ### font-windows
 Windows terminals need GeistMono Nerd Font installed on Windows. Copy it to the

@@ -38,45 +38,25 @@ vim.lsp.config("nixd", {
   },
 })
 
--- TypeScript/JavaScript; uses the project's own TypeScript when present.
-vim.lsp.config("vtsls", {
+-- TypeScript/JavaScript: tsserver through typescript-language-server. It uses
+-- the project's TypeScript (node_modules) when present, else its own.
+local inlay_hints = {
+  includeInlayParameterNameHints = "literals",
+  includeInlayFunctionParameterTypeHints = true,
+  includeInlayPropertyDeclarationTypeHints = true,
+  includeInlayFunctionLikeReturnTypeHints = true,
+  includeInlayEnumMemberValueHints = true,
+}
+vim.lsp.config("ts_ls", {
   settings = {
-    vtsls = { autoUseWorkspaceTsdk = true },
-    typescript = {
-      updateImportsOnFileMove = { enabled = "always" },
-      inlayHints = {
-        parameterNames = { enabled = "literals" },
-        parameterTypes = { enabled = true },
-        propertyDeclarationTypes = { enabled = true },
-        functionLikeReturnTypes = { enabled = true },
-        enumMemberValues = { enabled = true },
-      },
-    },
-    javascript = {
-      updateImportsOnFileMove = { enabled = "always" },
-      inlayHints = {
-        parameterNames = { enabled = "literals" },
-        parameterTypes = { enabled = true },
-        propertyDeclarationTypes = { enabled = true },
-        functionLikeReturnTypes = { enabled = true },
-        enumMemberValues = { enabled = true },
-      },
-    },
+    typescript = { inlayHints = inlay_hints },
+    javascript = { inlayHints = inlay_hints },
   },
 })
 
 -- Python: basedpyright for types (at pyright's "standard" strictness), ruff for lint.
 vim.lsp.config("basedpyright", {
   settings = { basedpyright = { analysis = { typeCheckingMode = "standard" } } },
-})
-
--- Rust: lint with clippy when the project's toolchain has it.
-vim.lsp.config("rust_analyzer", {
-  settings = {
-    ["rust-analyzer"] = {
-      check = { command = vim.fn.executable("cargo-clippy") == 1 and "clippy" or "check" },
-    },
-  },
 })
 
 -- JSON/YAML: schemas for package.json, tsconfig, GitHub workflows, etc.
@@ -104,13 +84,12 @@ vim.lsp.config("lua_ls", {
 
 vim.lsp.enable({
   "nixd",
-  "vtsls",
+  "ts_ls",
   "eslint",
   "jsonls",
   "yamlls",
   "basedpyright",
   "ruff",
-  "rust_analyzer",
   "bashls",
   "taplo",
   "lua_ls",

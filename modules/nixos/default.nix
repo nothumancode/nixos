@@ -35,7 +35,7 @@ in
     backupFileExtension = "hm-backup";
     users.${user} = {
       imports = [ ../home ];
-      programs.bash.shellAliases.rebuild = "nh os switch"; # flake path comes from NH_FLAKE
+      home.shellAliases.rebuild = "nh os switch"; # flake path comes from NH_FLAKE
     };
   };
 
@@ -77,6 +77,19 @@ in
     extra-substituters = lib.attrNames binaryCaches;
     extra-trusted-public-keys = lib.attrValues binaryCaches;
   };
+
+  # Builds run inside nix-daemon.service, so its limits keep a heavy build from
+  # taking the machine down with it. Past MemoryHigh the kernel throttles the
+  # builds and reclaims their memory; at MemoryMax it kills a build (which then
+  # fails) instead of the whole system thrashing. Percentages are of the RAM the
+  # machine has (on WSL, the VM's). Evaluation, which nh runs as the user, isn't
+  # counted here. How many builds run at once is per host (hosts/*).
+  systemd.services.nix-daemon.serviceConfig = {
+    MemoryHigh = "60%";
+    MemoryMax = "75%";
+  };
+  # Builders give way to interactive programs when the CPU is busy.
+  nix.daemonCPUSchedPolicy = "batch";
 
   nixpkgs.config.allowUnfree = true;
 }

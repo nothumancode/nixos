@@ -11,7 +11,13 @@
 # Manager (and on WSL that command writes to the Windows-side ~/.claude). Both
 # are stubs that ask the installed rex for its current guide, so Rex upgrades
 # need no change here.
-{ config, inputs, lib, pkgs, ... }:
+{
+  config,
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 let
   cfg = config.programs.rex;
   nativeRex = inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex;
@@ -22,10 +28,12 @@ let
     # The native package provides the terminfo entry and SSH guard. On WSL the
     # entry points go to the Windows CLI instead; earlier paths win in
     # symlinkJoin.
-    paths = lib.optionals onWsl [
-      (pkgs.writeShellScriptBin "rex" ''exec ${lib.escapeShellArg cfg.windowsCli} "$@"'')
-      (pkgs.writeShellScriptBin "rex-open" ''exec ${lib.escapeShellArg cfg.windowsCli} open "$@"'')
-    ] ++ [ nativeRex ];
+    paths =
+      lib.optionals onWsl [
+        (pkgs.writeShellScriptBin "rex" ''exec ${lib.escapeShellArg cfg.windowsCli} "$@"'')
+        (pkgs.writeShellScriptBin "rex-open" ''exec ${lib.escapeShellArg cfg.windowsCli} open "$@"'')
+      ]
+      ++ [ nativeRex ];
     # The package ships no shell completions, so generate them.
     nativeBuildInputs = [ pkgs.installShellFiles ];
     postBuild = ''

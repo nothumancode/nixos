@@ -8,7 +8,7 @@ in
     enable = true;
     package = claudeCode;
     enableMcpIntegration = true;
-settings = {
+    settings = {
       env = {
         CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS = "100000";
       };
@@ -20,8 +20,8 @@ settings = {
         "claude-mythos-5-2" = {
           effortLevel = "high";
         };
-	"claude-fable-5-2" = {
-  	  effortLevel = "high";
+        "claude-fable-5-2" = {
+          effortLevel = "high";
         };
         "claude-opus-5-5" = {
           effortLevel = "xhigh";
@@ -68,5 +68,5 @@ settings = {
         "turn-stats@claude-mods" = true;
       };
     };
-};
+  };
 }

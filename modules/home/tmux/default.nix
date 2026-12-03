@@ -483,7 +483,7 @@ in
   };
 
   home.packages = [ sessionizer ];
-  programs.bash.shellAliases.t = "tmux-sessionizer";
+  home.shellAliases.t = "tmux-sessionizer";
 
   # Shells in tmux on WSL outlive the terminal that started the tmux server,
   # and with it the socket that runs Windows programs (Neovim's clipboard,
