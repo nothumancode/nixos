@@ -1,0 +1,163 @@
+# The model of this repo's knowledge graph (.brain/, a Relate markdown vault).
+# Relate reads this file at every open and enforces it: each label's key is
+# `name`, the note's file name (Label/<name>.md), so it must be unique, stable
+# and safe in a path ("/" makes subfolders); must_exist properties are
+# required. Relationship types are listed in each node's description but not
+# declared: Relate would enforce a declared type's single from/to label, and
+# ABOUT, FOR and WORKED_ON point at many. Usage: .agents/skills/knowledge.
+schema: https://neo4j.com/docs/ontology-graph-spec/1.1.0/schema.json
+id: nixos-knowledge
+version: "1"
+description: >-
+  What agents have learned about the nixos config repo (github.com/nothumancode/nixos)
+  that the code doesn't show, linked to the parts of the setup it is about. A
+  note's body is its `body` property. Never store secret values, tokens or
+  personal details such as email addresses.
+nodes:
+  Learning:
+    label: Learning
+    description: >-
+      One fact a later agent would otherwise rediscover. Out: ABOUT -> any
+      entity it concerns, TAGGED -> Topic, RECORDED_IN -> Document where it is
+      also written down, SUPERSEDES -> Learning it replaced. In: PRODUCED <-
+      Session that learned or last changed it.
+    properties:
+      name:
+        type: STRING
+        key: true
+        description: Slug prefixed by kind (conv-, pref-, dec-, got-, fact-, open-); never renamed.
+      title:
+        type: STRING
+        must_exist: true
+        description: The fact in one line.
+      kind:
+        type: STRING
+        must_exist: true
+        one_of: [Convention, Preference, Decision, Gotcha, Fact, Open]
+        description: >-
+          Convention (a rule for working here), Preference (the user's), Decision
+          (a choice and why), Gotcha (a trap and its fix), Fact (how something
+          is), Open (unfinished work or an unanswered question).
+      status:
+        type: STRING
+        must_exist: true
+        one_of: [current, open, superseded]
+        description: open for kind Open; superseded keeps a replaced fact for history.
+      confirmed:
+        type: STRING
+        must_exist: true
+        description: Date (YYYY-MM-DD) the fact was last confirmed true.
+      body:
+        type: STRING
+        must_exist: true
+        description: The fact, its cause or reason, and what to do; one to three short paragraphs.
+  Session:
+    label: Session
+    description: >-
+      One agent session in this repo; order them by started. Out: PRODUCED ->
+      Learning it added or changed, WORKED_ON -> any entity it changed.
+    properties:
+      name:
+        type: STRING
+        key: true
+        description: >-
+          First 8 characters of the session id (pi: $PI_SESSION_ID), else
+          <date>-<agent>-<topic>.
+      agent:
+        type: STRING
+        must_exist: true
+        one_of: [claude, codex, pi]
+      started:
+        type: STRING
+        must_exist: true
+        description: Start, YYYY-MM-DDTHH:MM local time.
+      date:
+        type: STRING
+        description: Start date, YYYY-MM-DD.
+      request:
+        type: STRING
+        must_exist: true
+        description: What the user asked for, in one or two sentences.
+      body:
+        type: STRING
+        description: The outcome.
+  Project:
+    label: Project
+    description: The repo. Out HAS_HOST -> Host; in OWNS <- Person, DOCUMENTS <- Document.
+    properties:
+      name: { type: STRING, key: true }
+  Person:
+    label: Person
+    description: The user, by login name only. Out OWNS -> Project.
+    properties:
+      name: { type: STRING, key: true }
+  Host:
+    label: Host
+    description: >-
+      A configuration that becomes a machine or image (flake output). Out:
+      USES_PROFILE -> Profile, RUNS_ON -> Tool (platform), PULLS_FROM -> Cache.
+    properties:
+      name: { type: STRING, key: true, description: "Configuration name, e.g. rodat." }
+  Profile:
+    label: Profile
+    description: >-
+      A bundle of features (flake.modules.<class>.<name>). Out INCLUDES ->
+      Profile or Module.
+    properties:
+      name: { type: STRING, key: true, description: "<class>.<name>, e.g. homeManager.core." }
+  Module:
+    label: Module
+    description: >-
+      A file under hosts/ or modules/ (a flake-parts module). Out: CONFIGURES ->
+      Tool, USES -> Package, NEEDS_SECRET -> Secret.
+    properties:
+      name: { type: STRING, key: true, description: Path from the repo root. }
+      feature: { type: STRING, description: The flake.modules name it sets. }
+      run: { type: STRING, description: "Its nix run target, if any." }
+  Package:
+    label: Package
+    description: A package of ours in pkgs/<name>. Out PROVIDES -> Tool.
+    properties:
+      name: { type: STRING, key: true }
+  Tool:
+    label: Tool
+    description: A program, service or platform the setup uses or rejected.
+    properties:
+      name: { type: STRING, key: true, description: Lower-case slug. }
+      title: { type: STRING, description: Display name. }
+  Cache:
+    label: Cache
+    description: A binary cache (modules/binary-caches/_caches.nix). Out HOSTED_BY -> Tool.
+    properties:
+      name: { type: STRING, key: true, description: Host name of the cache. }
+  Workflow:
+    label: Workflow
+    description: >-
+      A GitHub workflow or bot config. Out: BUILDS -> Host, PUSHES_TO -> Cache
+      or Tool, CALLS -> Workflow, UPDATES -> Package, RUNS_ON -> Tool,
+      NEEDS_SECRET -> Secret.
+    properties:
+      name: { type: STRING, key: true }
+  Secret:
+    label: Secret
+    description: >-
+      A secret by name only: where it lives and what uses it, never its value.
+      Out STORED_IN -> Tool.
+    properties:
+      name: { type: STRING, key: true, description: The environment variable name. }
+  Command:
+    label: Command
+    description: A command worth knowing here. Out FOR -> any entity it acts on.
+    properties:
+      name: { type: STRING, key: true }
+      command: { type: STRING, must_exist: true, description: What to type. }
+  Document:
+    label: Document
+    description: A place knowledge is written down (file, skill, transcripts). Out DOCUMENTS -> Project.
+    properties:
+      name: { type: STRING, key: true }
+  Topic:
+    label: Topic
+    description: A tag for learnings (TAGGED <- Learning).
+    properties:
+      name: { type: STRING, key: true }

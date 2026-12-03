@@ -3,9 +3,8 @@
 # it, and `relate serve` hosts it over Bolt, HTTP or MCP. The CLI is upstream's
 # release binary (pkgs/relate). Also a package, `nix run .#relate`, below.
 #
-# On its own for now, at the user's request (2026-12-03): homeManager.relate is
-# defined, but no profile (core, machine) lists it, so no configuration
-# installs it.
+# In homeManager.core, so every machine and sandbox has it: agents keep this
+# repo's knowledge graph in .brain with it (.agents/skills/knowledge).
 let
   relate = pkgs: pkgs.callPackage ../../pkgs/relate/package.nix { };
 in

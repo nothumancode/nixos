@@ -1,2 +1,11 @@
 result
 result-*
+
+# The knowledge graph's engine state and regenerated views; the notes and
+# ontology.yaml are the store (.agents/skills/knowledge).
+/.brain/.relate/
+/.brain/.relate.lock
+/.brain/.relate.writer
+/.brain/index.md
+/.brain/log.md
+/.brain/*/index.md

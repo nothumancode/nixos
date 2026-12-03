@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Runs relate on this repo's knowledge graph, .brain/ (a Relate markdown vault:
+# one note per node, see ../SKILL.md). Arguments go to relate unchanged:
+#
+#   brain brief                       what to read before working here
+#   brain --read-only "MATCH (l:Learning {kind: 'Open'}) RETURN l.name, l.title"
+#   brain "MERGE (l:Learning {name: 'got-x'}) SET l.confirmed = '2026-12-04'"
+#
+# It adds what every call needs:
+# - -d <repo>/.brain, from any directory;
+# - --snapshot-format markdown: .brain/.relate/ (engine state) isn't tracked, and
+#   a checkout without it only opens as a vault with this flag; harmless after;
+# - relate from PATH (homeManager.core installs it), else `nix run <repo>#relate`;
+# - retries while another process has the store open (exit 5): Relate allows
+#   one writer, and a call like this holds it for milliseconds.
+set -euo pipefail
+
+root="$(git -C "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" rev-parse --show-toplevel)"
+db="$root/.brain"
+if command -v relate >/dev/null 2>&1; then
+  relate=(relate)
+else
+  relate=(nix run "$root#relate" --)
+fi
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# Input for `query` (a script) or `--fetch-params p=/dev/stdin` is read once and
+# replayed, so a retry gets it again; other calls leave stdin alone.
+stdin=/dev/stdin
+if [[ " $* " == *" query "* || "$*" == */dev/stdin* ]]; then
+  cat >"$tmp/stdin"
+  stdin="$tmp/stdin"
+fi
+
+run() {
+  local status
+  for _ in $(seq 50); do
+    status=0
+    "${relate[@]}" -d "$db" --snapshot-format markdown "$@" <"$stdin" >"$tmp/stdout" 2>"$tmp/stderr" || status=$?
+    if [[ $status -ne 5 ]]; then
+      cat "$tmp/stdout"
+      cat "$tmp/stderr" >&2
+      return "$status"
+    fi
+    sleep 0.2
+  done
+  cat "$tmp/stdout"
+  cat "$tmp/stderr" >&2
+  echo "brain: .brain stayed locked for 10 s; a long-running relate (serve, shell) may hold it" >&2
+  return 5
+}
+
+# A fresh checkout has notes but no engine state, and a --read-only open needs
+# that state: create it with one writable open.
+[[ -f $db/.relate/manifest.json ]] || run "RETURN 1" >/dev/null
+
+if [[ ${1-} == brief ]]; then
+  shift
+  echo "# Knowledge graph briefing (.brain/; a note is .brain/<Label>/<name>.md)"
+  echo
+  echo "## Conventions and preferences: follow them"
+  run --read-only --mode jsonl --max-rows 0 "$@" \
+    "MATCH (l:Learning) WHERE l.kind IN ['Convention', 'Preference'] AND l.status = 'current'
+     RETURN l.kind AS kind, l.name AS name, l.title AS title, l.body AS body
+     ORDER BY kind, name"
+  echo
+  echo "## Open: unfinished work and unanswered questions"
+  run --read-only --mode jsonl --max-rows 0 "$@" \
+    "MATCH (l:Learning {kind: 'Open', status: 'open'})
+     RETURN l.name AS name, l.title AS title, l.body AS body ORDER BY name"
+  echo
+  echo "## Everything else, by title: read a note before touching what it's about"
+  run --read-only --mode jsonl --max-rows 0 "$@" \
+    "MATCH (l:Learning) WHERE l.kind IN ['Decision', 'Gotcha', 'Fact'] AND l.status = 'current'
+     OPTIONAL MATCH (l)-[:ABOUT]->(x)
+     WITH l, collect(x.name) AS about
+     RETURN l.kind AS kind, l.name AS name, l.title AS title, about
+     ORDER BY kind, name"
+  exit
+fi
+
+run "$@"

@@ -2,7 +2,12 @@
 # servers. Also a package, `nix run .#pi`, below.
 { config, inputs, ... }:
 let
-  module = config.flake.modules.homeManager.pi;
+  # What configures pi in homeManager.core: this file and tmux's agent-status
+  # extension (./tmux).
+  modules = with config.flake.modules.homeManager; [
+    pi
+    tmux
+  ];
 in
 {
   # pi with this config, without Home Manager or an install: `nix run .#pi --
@@ -12,9 +17,14 @@ in
   # (logins, sessions) stays. Sign in with /login or the providers' API keys
   # (OPENAI_API_KEY, OPENROUTER_API_KEY, RADIUS_API_KEY).
   perSystem =
-    { homeConfig, pkgs, ... }:
+    {
+      homeConfig,
+      homeFilesIn,
+      pkgs,
+      ...
+    }:
     let
-      hm = homeConfig [ module ];
+      hm = homeConfig modules;
     in
     {
       packages.pi = pkgs.writeShellApplication {
@@ -28,7 +38,7 @@ in
           mkdir -p "$dir"
           # Links from an earlier start go first, so files this version dropped go too.
           find "$dir" -type l -lname '/nix/store/*' -delete
-          cp -rs --no-preserve=mode --remove-destination ${hm.home-files}/.pi/agent/. "$dir"
+          cp -rs --no-preserve=mode --remove-destination ${homeFilesIn hm ".pi/agent"}/. "$dir"
           export PI_CODING_AGENT_DIR=$dir
           exec ${hm.programs.pi-coding-agent.package}/bin/pi "$@"
         '';

@@ -1,8 +1,8 @@
 # The portable part of the Home Manager config (homeManager.core): shells,
-# git/gh, tmux, Neovim, Claude Code, pi and command-line tools. It needs no
-# secrets, background services, particular user, home directory or OS (Linux
-# or macOS), so sandbox images use it on its own. Machines get it through
-# homeManager.machine (./machine.nix).
+# git/gh, tmux, Neovim, Claude Code, pi, fnox, relate and command-line tools.
+# It needs no secrets, background services, particular user, home directory or
+# OS (Linux or macOS), so sandbox images use it on its own. Machines get it
+# through homeManager.machine (./machine.nix).
 #
 # Keep it that way: anything that needs a login, a secret or a service belongs
 # in ./machine.nix instead.
@@ -14,11 +14,13 @@
       imports = with config.flake.modules.homeManager; [
         claude
         direnv
+        fnox
         gh
         neovim
         npm
         mcp
         pi
+        relate # agents read and write the repo's knowledge graph (.brain) with it
         tmux
         wit
       ];

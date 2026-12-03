@@ -7,13 +7,39 @@ here.
   the Macs, `nh home switch` elsewhere). Flakes only see files git tracks, so
   `git add -N` new files first.
 - The layout is dendritic (README.md, Layout): every `.nix` file under `hosts/`
-  and `modules/` is a flake-parts module and is imported automatically. Put a
-  feature in one file that sets `flake.modules.<class>.<name>` for each class it
-  applies to (`nixos`, `darwin`, `homeManager`), rather than splitting it by
-  platform. Name plain Nix files that aren't modules (data, a hardware
-  configuration) with a leading `_`. Inner modules take flake inputs from the
-  file's own `{ inputs, ... }:`, never from `specialArgs`. A new Home Manager
-  feature only takes effect once a profile (`core` or `machine`) lists it.
+  and `modules/` is a flake-parts module and is imported automatically. Every
+  new tool or program is a feature: one file that sets
+  `flake.modules.<class>.<name>` for each class it applies to (`nixos`,
+  `darwin`, `homeManager`), rather than split by platform. Never a plain
+  `imports = [ ./x.nix ]`, a separate `home.nix`, or a host edit for something
+  that isn't host-specific. Name plain Nix files that aren't modules (data, a
+  hardware configuration) with a leading `_`. Inner modules take flake inputs
+  from the file's own `{ inputs, ... }:`, never from `specialArgs`. A new Home
+  Manager feature only takes effect once a profile (`core` or `machine`) lists
+  it. Every module is also a flake output, so other flakes can import it with no
+  extra work.
+- Where a feature's program comes from, first match wins: its flake's Home
+  Manager module (add the input, with `inputs.nixpkgs.follows = "nixpkgs"`
+  unless it must pin its own; `modules/home/wit.nix`); a package from its flake
+  or nixpkgs; otherwise, or when nixpkgs lags, upstream's release binary
+  packaged in `pkgs/<name>/` (`pkgs/fnox`, `pkgs/relate`), or a build from
+  source there when upstream publishes none (`pkgs/mcpfs`). Each has an
+  `update.sh` that finds and pins the latest version.
+- A feature also gets a package, `perSystem.packages.<name>` in its own file,
+  so `nix run .#<name>` (`nix run github:nothumancode/nixos#<name>` elsewhere)
+  runs it without Home Manager, when either holds:
+  - Its program is packaged in `pkgs/`: this repo is then the quick way to a
+    current build (`modules/home/relate.nix`).
+  - This repo's config is the point (settings, plugins, extensions, skills, MCP
+    servers), the program can be pointed at that config by a flag or
+    environment variable, and building it needs no secret, because CI pushes
+    packages to a public cache. Build it like `modules/home/pi.nix`;
+    `modules/flake/home-packages.nix` explains the helpers and which modules
+    get no package and why.
+
+  Shell setup and services get none. CI caches each package as the check
+  `package-<name>`; mention it in `README.md`. When a case is borderline, say
+  which condition fails and ask.
 - One config, several platforms: x86_64-linux (NixOS-WSL, other Linux) and
   aarch64-darwin (the Macs). A change to `modules/home` reaches all of them, so
   check that every configuration still evaluates:
@@ -39,26 +65,30 @@ here.
 - `modules/binary-caches/_caches.nix` is the only list of binary caches. Add or change
   caches there and nowhere else, and don't run `cachix use`. CI reads it too.
 - Skills in `.agents/skills/` (also linked from `.claude/skills/`):
-  `machine-setup` sets up, checks or repairs a machine.
+  `machine-setup` sets up, checks or repairs a machine; `knowledge` reads and
+  records the knowledge graph.
 
-## Memory ledger
+## Knowledge graph
 
-`.agents/ledger.md` holds what agents have learned here that the repo doesn't
-show. Read it before starting. Keeping it current is part of finishing every
-change, like `cache-push`:
+`.brain/` holds what agents have learned here that the repo doesn't show: a
+Relate graph stored as markdown notes, one per learning, module, tool, host,
+secret or session, linked to each other. The `knowledge` skill
+(`.agents/skills/knowledge/SKILL.md`) explains how to read and write it. Keeping
+it current is part of finishing every change, like `cache-push`:
 
-- Add an entry when you learn something a later agent would otherwise have to
-  rediscover: the cause of a failure that took digging, a decision the user made
-  and why, a constraint outside the repo (accounts, Windows, the network), or
-  work left open.
-- Put a fact where it belongs instead when there is such a place: a comment
-  beside the code, `README.md`, or a skill. The ledger is for what has no home.
-- Edit, don't append. Update entries that changed; delete ones that are no longer
-  true, are done, or now live in code or docs; merge duplicates. Re-date an entry
-  when you confirm it again.
-- One fact per entry, in one to three lines, starting with the date it was last
-  confirmed. Keep the file under about 60 lines by pruning, not by compressing.
-- Commit ledger edits with the change they describe. No secrets, tokens or
-  personal details such as email addresses.
+- Before starting, run `.agents/skills/knowledge/scripts/brain brief` and follow
+  its conventions; before changing something, read what is known about it.
+- Record what a later agent would otherwise have to rediscover: the cause of a
+  failure that took digging, a decision the user made and why, a constraint
+  outside the repo (accounts, Windows, the network), or work left open. Put a
+  fact where it belongs instead when there is such a place: a comment beside
+  the code, `README.md`, or a skill.
+- Edit, don't add: update the learning that covers it, re-date it when you
+  confirm it again, mark a replaced one superseded, and delete Open items once
+  done.
+- Use the `brain` script, never a long-running relate (`relate serve`, an MCP
+  server) on `.brain`: the store takes one writer at a time.
+- Commit `.brain` with the change it describes. No secrets, tokens or personal
+  details such as email addresses.
 - Agents with a memory of their own (Claude Code's auto-memory, for one) keep
-  facts about this repo here, so every agent sees them.
+  facts about this repo in `.brain`, so every agent sees them.

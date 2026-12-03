@@ -28,15 +28,15 @@ modules/nix.nix, nh.nix, fonts.nix   Nix itself, nh and `rebuild`, fonts: on Nix
 modules/docker.nix      Docker Engine on NixOS
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`), system and Home Manager
 modules/binary-caches/  the binary caches every machine pulls from; see Binary caches below
-modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, pi, wit, CLI tools
+modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, pi, wit, fnox, relate, CLI tools
 modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, cache-push, gcloud, Rex, cns
 modules/home/standalone.nix   homeManager.standalone, only for Linux without NixOS
 modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
 modules/flake/          the flake's systems, formatter and checks
-pkgs/                   packages nixpkgs lacks or lags on (fnox: upstream's release binaries)
+pkgs/                   packages nixpkgs lacks or lags on (fnox, relate: upstream's release binaries; mcpfs: built from source), each also `nix run .#<name>` and updated by its `update.sh`
 fnox.toml               global fnox config and encrypted secrets; see Secrets below
 .agents/skills/         instructions for coding agents (also linked from .claude/skills/)
-.agents/ledger.md       what agents learned that the code doesn't show; see AGENTS.md
+.brain/                 what agents learned that the code doesn't show: a Relate knowledge graph as markdown notes; see AGENTS.md
 .github/workflows/      CI: builds every configuration and pushes it to the binary cache
 ```
 
@@ -45,18 +45,23 @@ use one on its own: `imports = [ inputs.nixos.modules.homeManager.tmux ];`.
 Most work anywhere. `machine` and the modules in it need this repo's secrets and
 logins. Import each module once, because `core` already includes its features.
 
-pi and Neovim also run with this config without installing anything, here or
-on any machine with Nix:
+Claude Code, pi, Neovim and tmux also run with this config without installing
+anything, here or on any machine with Nix:
 
 ```sh
+nix run .#claude -- <args>    # elsewhere: nix run github:nothumancode/nixos#claude -- <args>
 nix run .#pi -- <args>        # elsewhere: nix run github:nothumancode/nixos#pi -- <args>
 nix run .#neovim -- <file>    # elsewhere: nix run github:nothumancode/nixos#neovim -- <file>
+nix run .#tmux -- <args>      # elsewhere: nix run github:nothumancode/nixos#tmux -- <args>
 ```
 
-They leave your own config alone. pi keeps its agent directory in
-`~/.local/state/nix-run/pi` and signs in with `/login` or the providers' API keys.
-Neovim skips `~/.config/nvim`. `modules/flake/home-packages.nix` turns a Home
-Manager module into such a package, and CI caches each one.
+They leave your own config alone. Claude Code and pi keep their directories in
+`~/.local/state/nix-run/claude` and `~/.local/state/nix-run/pi`, so sign in
+again there (`/login`, or the providers' API keys). Neovim skips
+`~/.config/nvim`. tmux runs its own server (`tmux -L nix-run`) and saves
+sessions in `~/.local/state/nix-run/tmux`. `modules/flake/home-packages.nix`
+turns a Home Manager module into such a package, says which modules have none
+and why, and CI caches each one.
 
 After the first switch, `rebuild` applies changes: `nh os switch` on NixOS,
 `nh darwin switch` on the Macs, `nh home switch` elsewhere. Then `cache-push` uploads the result to our binary
@@ -129,7 +134,7 @@ Code.
 ## Sandboxes
 
 `hosts/sandbox` builds an image for Modal and Vercel sandboxes: the portable
-core (bash and zsh, Neovim, tmux, Claude Code, pi, gh, Nix) for root, with
+core (bash and zsh, Neovim, tmux, Claude Code, pi, gh, fnox, Nix) for root, with
 Home Manager's files already linked, so a sandbox starts with nothing to
 install or activate. CI publishes it on every push to main
 (`.github/workflows/sandbox-image.yml`), tagged with the commit and `latest`.
@@ -142,5 +147,6 @@ Pin the commit tag for reproducible sandboxes.
 Secrets come from the platform as environment variables (Modal Secrets,
 Vercel `env`), and each is optional: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`,
 `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `RADIUS_API_KEY` (pi and its Radius MCP
-server), `GH_TOKEN`. To try it locally:
+server), `GH_TOKEN`, `FNOX_AGE_KEY` (fnox, for a project's age-encrypted
+`fnox.toml`). To try it locally:
 `nix build .#sandbox-image && ./result | docker load`.
