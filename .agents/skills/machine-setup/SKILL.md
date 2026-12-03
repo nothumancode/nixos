@@ -37,7 +37,7 @@ can yourself, and give them one step at a time for the rest.
   didn't make, ask first: a rebuild applies them too, and another agent may be in
   the middle of something.
 - Use `sudo` only if `sudo -n true` succeeds. Otherwise give the command to the user.
-- Don't commit or push unless asked. You may add a machine entry to `flake.nix` when
+- Don't commit or push unless asked. You may add a machine entry under `hosts/` when
   setup needs one (see [config](#config)), but tell the user.
 - After every successful switch or `rebuild`, run `cache-push` so other machines
   download what this one built (see [cache-push](#cache-push)). Never skip the
@@ -52,12 +52,12 @@ can yourself, and give them one step at a time for the rest.
 
 ## Platforms
 
-| Machine | Config in `flake.nix` | `rebuild` runs |
+| Machine | Config (`hosts/`) | `rebuild` runs |
 |---|---|---|
 | NixOS-WSL | `nixosConfigurations.rodat` (`hosts/wsl`) | `nh os switch` |
 | NixOS | `nixosConfigurations.<hostname>` (`hosts/<hostname>`) | `nh os switch` |
 | Mac Studio, Mac mini | `darwinConfigurations.studio` / `.mini` (`hosts/studio`, `hosts/mini`) | `nh darwin switch` |
-| Any other Linux, including another distro on WSL | `homeConfigurations."<user>@<hostname>"`, falling back to `.<user>` (`rodat` is x86_64) | `nh home switch` |
+| Any other Linux, including another distro on WSL | `homeConfigurations."<user>@<hostname>"`, falling back to `.<user>` (`rodat` is x86_64; `hosts/linux`) | `nh home switch` |
 
 `rebuild` exists once the config is applied. Before that, use the commands in
 [First switch](#first-switch).
@@ -203,25 +203,26 @@ nix shell nixpkgs#gh nixpkgs#git -c gh repo clone nothumancode/nixos ~/nixos
 ```
 
 ### binary-caches
-Every machine pulls from the caches in `modules/binary-caches.nix`, the only list of
-them: numtide's (Claude Code and pi) and our own nixos-rodat (whatever `cache-push`
-uploaded from any machine). Without them a switch rebuilds what was already built.
+Every machine pulls from the caches in `modules/binary-caches/_caches.nix`, the only
+list of them: numtide's (Claude Code and pi) and our own nixos-rodat (whatever
+`cache-push` uploaded from any machine). Without them a switch rebuilds what was
+already built.
 
-- **NixOS and Macs**: `modules/nixos` and `modules/darwin` add them, so the first
-  switch or a `rebuild` fixes this.
+- **NixOS and Macs**: `modules/binary-caches` adds them, so the first switch or a
+  `rebuild` fixes this.
 - **Other distros**: the daemon only uses caches from its own config, so add them
   to `/etc/nix/nix.conf` (sudo), ideally before the first switch. With Determinate
   Nix, use `/etc/nix/nix.custom.conf` instead.
 
   ```sh
-  nix --extra-experimental-features nix-command eval --raw -f ~/nixos/modules/binary-caches.nix \
+  nix --extra-experimental-features nix-command eval --raw -f ~/nixos/modules/binary-caches/_caches.nix \
     --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
     | sudo tee -a /etc/nix/nix.conf && sudo systemctl restart nix-daemon
   ```
 
 Don't put them in `~/.config/nix/nix.conf`, `NIX_CONFIG` or `--option`, because the
 daemon ignores substituters from users it doesn't trust. Don't run `cachix use`
-either. To add a cache, add it to `modules/binary-caches.nix`.
+either. To add a cache, add it to `modules/binary-caches/_caches.nix`.
 
 ### config
 - **Never applied**: see [First switch](#first-switch).
@@ -231,45 +232,56 @@ either. To add a cache, add it to `modules/binary-caches.nix`.
   git tracks, so a new file needs `git add -N <file>`. If the error comes from
   someone else's uncommitted change, tell the user instead of fixing it.
 - **No entry for this machine** (another username, an ARM machine, a machine behind
-  Zscaler, or a new NixOS host):
-  - Other Linux: add an entry to `homeConfigurations` in `flake.nix`, named
-    `"<user>@<hostname>"`:
+  Zscaler, or a new NixOS host). Every `.nix` file under `hosts/` and `modules/` is
+  loaded as a flake-parts module, so a new file is picked up once git tracks it,
+  and plain Nix files (such as a hardware configuration) need a name starting with
+  `_`. A machine of a system other than x86_64-linux and aarch64-darwin also needs
+  that system in `modules/flake/systems.nix`.
+  - Other Linux: add an entry to `flake.homeConfigurations` in `hosts/linux/default.nix`,
+    named `"<user>@<hostname>"`:
 
     ```nix
-    "rodat@laptop" = mkHome {
+    "rodat@laptop" = home {
       system = "aarch64-linux";                   # if not x86_64
       username = "someone";                       # if not rodat
       modules = [ { zscaler.enable = true; } ];   # behind Zscaler
     };
     ```
 
-  - New NixOS host: create `hosts/<hostname>/` with the installer's
-    `hardware-configuration.nix` (from `/etc/nixos`) and this `default.nix`:
+  - New NixOS host: save the installer's `hardware-configuration.nix` (from
+    `/etc/nixos`) as `hosts/<hostname>/_hardware.nix`, and add this `default.nix`:
 
     ```nix
+    { config, inputs, ... }:
     {
-      imports = [ ./hardware-configuration.nix ../../modules/nixos ];
-      nixpkgs.hostPlatform = "x86_64-linux";
-      networking.hostName = "<hostname>";
-      boot.loader.systemd-boot.enable = true;
-      boot.loader.efi.canTouchEfiVariables = true;
-      # zscaler.enable = true;   # on the work network
-      system.stateVersion = "26.05"; # the NixOS release first installed; never change it
+      flake.nixosConfigurations.<hostname> = inputs.nixpkgs.lib.nixosSystem {
+        modules = [
+          {
+            imports = [ ./_hardware.nix config.flake.modules.nixos.base ];
+            nixpkgs.hostPlatform = "x86_64-linux";
+            networking.hostName = "<hostname>";
+            boot.loader.systemd-boot.enable = true;
+            boot.loader.efi.canTouchEfiVariables = true;
+            # zscaler.enable = true;   # on the work network
+            system.stateVersion = "26.05"; # the NixOS release first installed; never change it
+          }
+        ];
+      };
     }
     ```
 
-    Register it in `flake.nix` as `<hostname> = mkNixos ./hosts/<hostname>;`. A user
-    created by the installer keeps its password; otherwise run `sudo passwd rodat`.
+    A user created by the installer keeps its password; otherwise run
+    `sudo passwd rodat`.
 
-  - New Mac: copy `hosts/studio` to `hosts/<name>`, change the name in its
-    `programs.nh.flake`, and register it in `flake.nix` as
-    `<name> = mkDarwin ./hosts/<name>;`. CI only has aarch64-darwin runners, so an
-    Intel Mac (`nixpkgs.hostPlatform = "x86_64-darwin"`) builds locally.
+  - New Mac: copy `hosts/studio` to `hosts/<name>` and change the name in both
+    `flake.darwinConfigurations.<name>` and `programs.nh.flake`. CI only has
+    aarch64-darwin runners, so an Intel Mac (`nixpkgs.hostPlatform = "x86_64-darwin"`)
+    builds locally.
 
 ### zscaler-config
 The machine's config needs `zscaler.enable = true`. For NixOS, that's in
 `hosts/<name>/default.nix` (`hosts/wsl` already has it). The Macs aren't behind
-Zscaler, and `modules/darwin` doesn't support it. For other Linux, it's in
+Zscaler, and darwin.base doesn't support it. For other Linux, it's in
 the machine's `homeConfigurations` entry ([config](#config)), and on Fedora/RHEL
 also `zscaler.caBundle = "/etc/pki/tls/certs/ca-bundle.crt"`. Then `rebuild`.
 

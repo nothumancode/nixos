@@ -25,133 +25,25 @@
     # wit (modules/home/wit.nix).
     wit.url = "github:thehumanworks/wit";
     wit.inputs.nixpkgs.follows = "nixpkgs";
+
+    # The flake's own structure (below).
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
+    import-tree.url = "github:denful/import-tree";
   };
 
+  # The dendritic pattern: every .nix file under hosts/ and modules/ is a
+  # flake-parts module, imported by import-tree, except paths with a part that
+  # starts with "_" (plain Nix, such as data). Each file is one feature and
+  # configures it for every kind of machine it applies to, as
+  # flake.modules.<class>.<name> (classes nixos, darwin and homeManager); hosts
+  # pick modules from there by name. README.md, Layout, has the map.
   outputs =
-    inputs@{
-      self,
-      nixpkgs,
-      nix-darwin,
-      home-manager,
-      ...
-    }:
-    let
-      inherit (nixpkgs) lib;
-
-      pkgsFor =
-        system:
-        import nixpkgs {
-          inherit system;
-          config.allowUnfree = true;
-        };
-
-      # A NixOS machine. The host directory imports modules/nixos, which brings
-      # in the shared Home Manager config for rodat.
-      mkNixos =
-        hostModule:
-        nixpkgs.lib.nixosSystem {
-          specialArgs = { inherit inputs; };
-          modules = [ hostModule ];
-        };
-
-      # A Mac. The host directory imports modules/darwin, which brings in the
-      # shared Home Manager config for rodat.
-      mkDarwin =
-        hostModule:
-        nix-darwin.lib.darwinSystem {
-          specialArgs = { inherit inputs; };
-          modules = [ hostModule ];
-        };
-
-      # Home Manager on its own, for Linux machines that don't run NixOS.
-      mkHome =
-        {
-          system,
-          username ? "rodat",
-          homeDirectory ? "/home/${username}",
-          modules ? [ ],
-        }:
-        home-manager.lib.homeManagerConfiguration {
-          pkgs = pkgsFor system;
-          extraSpecialArgs = { inherit inputs; };
-          modules = [
-            ./modules/home
-            ./modules/home/standalone.nix
-            {
-              home.username = username;
-              home.homeDirectory = homeDirectory;
-            }
-          ]
-          ++ modules;
-        };
-    in
-    {
-      nixosConfigurations = {
-        # NixOS-WSL. Named "rodat" rather than after its hostname ("nixos"), so
-        # nh is pointed at "#rodat" in hosts/wsl.
-        rodat = mkNixos ./hosts/wsl;
-      };
-
-      # Each host sets programs.nh.flake to its own name, so the Macs' hostnames
-      # don't matter. First switch: see the machine-setup skill.
-      darwinConfigurations = {
-        studio = mkDarwin ./hosts/studio;
-        mini = mkDarwin ./hosts/mini;
-      };
-
-      # `nh home switch` and `home-manager switch --flake ~/nixos` pick
-      # "<user>@<hostname>" if it exists and fall back to "<user>". Add a
-      # per-machine entry for a different architecture or username, or for
-      # machine-specific settings, e.g.
-      #   "rodat@pi" = mkHome { system = "aarch64-linux"; };
-      #   "rodat@work" = mkHome {
-      #     system = "x86_64-linux";
-      #     modules = [ { zscaler.enable = true; } ];
-      #   };
-      homeConfigurations = {
-        # Any other x86_64 Linux machine where the user is rodat.
-        rodat = mkHome { system = "x86_64-linux"; };
-
-        # Modal and Vercel sandboxes: the portable core as root, without
-        # secrets or services. Used through the sandbox image below.
-        sandbox = home-manager.lib.homeManagerConfiguration {
-          pkgs = pkgsFor "x86_64-linux";
-          extraSpecialArgs = { inherit inputs; };
-          modules = [ ./hosts/sandbox/home.nix ];
-        };
-      };
-
-      # The sandbox image, with homeConfigurations.sandbox already applied
-      # (hosts/sandbox/image.nix). CI publishes it on pushes to main.
-      packages.x86_64-linux.sandbox-image = import ./hosts/sandbox/image.nix {
-        inherit lib nixpkgs;
-        pkgs = pkgsFor "x86_64-linux";
-        home = self.homeConfigurations.sandbox;
-      };
-
-      # Every configuration above, by system: "nixos-<name>" is a NixOS
-      # system, "darwin-<name>" a nix-darwin system and "home-<name>" a Home
-      # Manager generation. CI builds each system's checks on a runner of that
-      # system and pushes them to the binary cache (.github/workflows/build.yml),
-      # so new entries are cached without touching CI. `nix flake check` builds
-      # them too.
-      checks =
-        let
-          byName =
-            prefix: build: configs:
-            lib.mapAttrsToList (name: config: {
-              ${config.pkgs.stdenv.hostPlatform.system}."${prefix}-${name}" = build config;
-            }) configs;
-        in
-        lib.foldl' lib.recursiveUpdate { } (
-          byName "nixos" (config: config.config.system.build.toplevel) self.nixosConfigurations
-          ++ byName "darwin" (config: config.config.system.build.toplevel) self.darwinConfigurations
-          ++ byName "home" (config: config.activationPackage) self.homeConfigurations
-        );
-
-      formatter = lib.genAttrs [
-        "x86_64-linux"
-        "aarch64-darwin"
-      ] (system: nixpkgs.legacyPackages.${system}.nixfmt);
-    };
+    inputs:
+    inputs.flake-parts.lib.mkFlake { inherit inputs; } (
+      inputs.import-tree [
+        ./hosts
+        ./modules
+      ]
+    );
 }

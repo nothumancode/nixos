@@ -9,53 +9,56 @@
 # breaks `gh auth login`. Log in once per host instead:
 #   gh auth login --hostname github.com
 #   gh auth login --hostname leadforensics.ghe.com
-{ lib, ... }:
-let
-  accounts = {
-    "github.com" = {
-      name = "Tomas Roda";
-      email = "rodat.dev@proton.me";
-    };
-    "leadforensics.ghe.com" = {
-      name = "Tomas Roda";
-      email = "rodat@leadforensics.com";
-    };
-  };
-  defaultHost = "github.com";
-
-  hosts = lib.attrNames accounts;
-
-  # HTTPS, scp-style SSH and ssh:// forms of a remote on `host`.
-  remotePatterns = host: [
-    "https://${host}/**"
-    "git@${host}:*/**"
-    "ssh://git@${host}/**"
-  ];
-in
 {
-  programs.gh = {
-    enable = true;
-    # SSH is unreliable behind the Zscaler proxy; HTTPS goes through gh's
-    # credential helper below.
-    settings.git_protocol = "https";
-    gitCredentialHelper = {
-      enable = true;
-      hosts = map (host: "https://${host}") hosts ++ [ "https://gist.github.com" ];
-    };
-  };
+  flake.modules.homeManager.gh =
+    { lib, ... }:
+    let
+      accounts = {
+        "github.com" = {
+          name = "Tomas Roda";
+          email = "rodat.dev@proton.me";
+        };
+        "leadforensics.ghe.com" = {
+          name = "Tomas Roda";
+          email = "rodat@leadforensics.com";
+        };
+      };
+      defaultHost = "github.com";
 
-  programs.git = {
-    enable = true;
-    settings = {
-      user = { inherit (accounts.${defaultHost}) name email; };
-      init.defaultBranch = "main";
+      hosts = lib.attrNames accounts;
+
+      # HTTPS, scp-style SSH and ssh:// forms of a remote on `host`.
+      remotePatterns = host: [
+        "https://${host}/**"
+        "git@${host}:*/**"
+        "ssh://git@${host}/**"
+      ];
+    in
+    {
+      programs.gh = {
+        enable = true;
+        # SSH is unreliable behind the Zscaler proxy; HTTPS goes through gh's
+        # credential helper below.
+        settings.git_protocol = "https";
+        gitCredentialHelper = {
+          enable = true;
+          hosts = map (host: "https://${host}") hosts ++ [ "https://gist.github.com" ];
+        };
+      };
+
+      programs.git = {
+        enable = true;
+        settings = {
+          user = { inherit (accounts.${defaultHost}) name email; };
+          init.defaultBranch = "main";
+        };
+        includes = lib.concatMap (
+          host:
+          map (pattern: {
+            condition = "hasconfig:remote.*.url:${pattern}";
+            contents.user = { inherit (accounts.${host}) name email; };
+          }) (remotePatterns host)
+        ) hosts;
+      };
     };
-    includes = lib.concatMap (
-      host:
-      map (pattern: {
-        condition = "hasconfig:remote.*.url:${pattern}";
-        contents.user = { inherit (accounts.${host}) name email; };
-      }) (remotePatterns host)
-    ) hosts;
-  };
 }

@@ -1,61 +1,67 @@
 # NixOS-WSL (nixosConfigurations.rodat). Only what is specific to this machine
-# lives here; the rest comes from modules/nixos.
+# lives here; the rest comes from nixos.base (modules/base.nix).
 #
 # NixOS-WSL options are documented on the NixOS-WSL repository:
 # https://github.com/nix-community/NixOS-WSL
-{ inputs, ... }:
+{ config, inputs, ... }:
 {
-  imports = [
-    inputs.nixos-wsl.nixosModules.default
-    ../../modules/nixos
-  ];
+  flake.nixosConfigurations.rodat = inputs.nixpkgs.lib.nixosSystem {
+    modules = [
+      {
+        imports = [
+          inputs.nixos-wsl.nixosModules.default
+          config.flake.modules.nixos.base
+        ];
 
-  nixpkgs.hostPlatform = "x86_64-linux";
+        nixpkgs.hostPlatform = "x86_64-linux";
 
-  wsl.enable = true;
-  wsl.defaultUser = "rodat";
+        wsl.enable = true;
+        wsl.defaultUser = "rodat";
 
-  # The work network intercepts TLS with Zscaler.
-  zscaler.enable = true;
+        # The work network intercepts TLS with Zscaler.
+        zscaler.enable = true;
 
-  # The VM has 16 threads and 11 GiB of RAM. Nix's defaults (max-jobs = auto,
-  # cores = 0) let 16 builds run at once with 16 compiler processes each, and a
-  # rebuild that compiled fnox from source froze the machine. At most 4 builds
-  # of 4 cores each keeps to 16 threads in all; nh (`rebuild`) and any other
-  # nix command use these. Memory limits: modules/nixos.
-  nix.settings = {
-    max-jobs = 4;
-    cores = 4;
+        # The VM has 16 threads and 11 GiB of RAM. Nix's defaults (max-jobs = auto,
+        # cores = 0) let 16 builds run at once with 16 compiler processes each, and a
+        # rebuild that compiled fnox from source froze the machine. At most 4 builds
+        # of 4 cores each keeps to 16 threads in all; nh (`rebuild`) and any other
+        # nix command use these. Memory limits: modules/nix.nix.
+        nix.settings = {
+          max-jobs = 4;
+          cores = 4;
+        };
+
+        # The hostname is "nixos", so nh needs the configuration name.
+        programs.nh.flake = "/home/rodat/nixos#rodat";
+
+        # rex runs the Windows CLI to reach the Rex server on Windows.
+        home-manager.users.rodat.programs.rex.windowsCli =
+          "/mnt/c/Users/RodaT/AppData/Local/Superlogical/Rex/rex.com";
+
+        # WSL2 distros share one network stack, and the Mise distro's cns daemon
+        # already listens on the default port, 47381. Each daemon has its own
+        # identity and dials out to its relay, so the port only has to differ.
+        home-manager.users.rodat.services.cns.port = 47382;
+
+        # Docker Engine runs in this distro (modules/docker.nix), set up as on any NixOS
+        # machine: NixOS-WSL needs no workarounds for it. Published ports reach
+        # Windows on localhost, and containers resolve DNS through WSL's resolver.
+        #
+        # Docker Desktop on Windows is a separate engine, and Docker doesn't support
+        # its WSL integration in a distro with its own engine. Keep NixOS unticked in
+        # Docker Desktop's Settings > Resources > WSL integration. It integrates the
+        # default WSL distro automatically, so keep that option off if NixOS becomes
+        # the default. With both engines running, they can't publish the same port.
+        # (NixOS-WSL's wsl.docker-desktop.enable is for using Docker Desktop instead.)
+
+        # This value determines the NixOS release from which the default
+        # settings for stateful data, like file locations and database versions
+        # on your system were taken. It's perfectly fine and recommended to leave
+        # this value at the release version of the first install of this system.
+        # Before changing this value read the documentation for this option
+        # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
+        system.stateVersion = "26.05"; # Did you read the comment?
+      }
+    ];
   };
-
-  # The hostname is "nixos", so nh needs the configuration name.
-  programs.nh.flake = "/home/rodat/nixos#rodat";
-
-  # rex runs the Windows CLI to reach the Rex server on Windows.
-  home-manager.users.rodat.programs.rex.windowsCli =
-    "/mnt/c/Users/RodaT/AppData/Local/Superlogical/Rex/rex.com";
-
-  # WSL2 distros share one network stack, and the Mise distro's cns daemon
-  # already listens on the default port, 47381. Each daemon has its own
-  # identity and dials out to its relay, so the port only has to differ.
-  home-manager.users.rodat.services.cns.port = 47382;
-
-  # Docker Engine runs in this distro (modules/nixos), set up as on any NixOS
-  # machine: NixOS-WSL needs no workarounds for it. Published ports reach
-  # Windows on localhost, and containers resolve DNS through WSL's resolver.
-  #
-  # Docker Desktop on Windows is a separate engine, and Docker doesn't support
-  # its WSL integration in a distro with its own engine. Keep NixOS unticked in
-  # Docker Desktop's Settings > Resources > WSL integration. It integrates the
-  # default WSL distro automatically, so keep that option off if NixOS becomes
-  # the default. With both engines running, they can't publish the same port.
-  # (NixOS-WSL's wsl.docker-desktop.enable is for using Docker Desktop instead.)
-
-  # This value determines the NixOS release from which the default
-  # settings for stateful data, like file locations and database versions
-  # on your system were taken. It's perfectly fine and recommended to leave
-  # this value at the release version of the first install of this system.
-  # Before changing this value read the documentation for this option
-  # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
-  system.stateVersion = "26.05"; # Did you read the comment?
 }

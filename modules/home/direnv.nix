@@ -6,14 +6,16 @@
 #
 # In a project: `echo "use flake" > .envrc && direnv allow`.
 {
-  programs.direnv = {
-    enable = true;
-    enableBashIntegration = true;
-    nix-direnv.enable = true;
-    # Don't print the full list of changed variables on every cd.
-    config.global.hide_env_diff = true;
-  };
+  flake.modules.homeManager.direnv = {
+    programs.direnv = {
+      enable = true;
+      enableBashIntegration = true;
+      nix-direnv.enable = true;
+      # Don't print the full list of changed variables on every cd.
+      config.global.hide_env_diff = true;
+    };
 
-  # nix-direnv's per-project cache; keep it out of every repo's git status.
-  programs.git.ignores = [ ".direnv/" ];
+    # nix-direnv's per-project cache; keep it out of every repo's git status.
+    programs.git.ignores = [ ".direnv/" ];
+  };
 }
