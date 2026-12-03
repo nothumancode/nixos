@@ -4,7 +4,7 @@ local M = {}
 
 local function is_script(buf)
   return vim.bo[buf].filetype == "python" and vim.api.nvim_buf_call(buf, function()
-    return vim.fn.search([[^# /// script$]], "cnw") ~= 0
+    return vim.fn.search([[\C^# /// script$]], "cnw") ~= 0
   end)
 end
 
@@ -23,26 +23,40 @@ local function configure(buf, sync)
     end))
   end
 
+  local function attach(python)
+    local config = vim.deepcopy(vim.lsp.config.basedpyright)
+    config.name = "basedpyright: " .. file
+    -- Single-file mode: a surrounding pyrightconfig.json can specify a
+    -- project venv that would otherwise take precedence over pythonPath.
+    config.root_dir = nil
+    if python then config.settings.python = { pythonPath = python } end
+    for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
+      if client.name == "basedpyright" then
+        -- A project file can acquire a script header while it's open.
+        vim.lsp.buf_detach_client(buf, client.id)
+      elseif client.name == config.name then
+        client.settings.python = config.settings.python
+        client:notify("workspace/didChangeConfiguration", { settings = client.settings })
+        return
+      end
+    end
+    vim.lsp.start(config, { bufnr = buf })
+  end
+
   local function find_python()
     run({ "uv", "python", "find", "--offline", "--no-python-downloads", "--script", file }, function(result)
       local python = result.code == 0 and vim.trim(result.stdout) or nil
-      -- Without a synced env, uv can return the base interpreter instead.
-      if not python or not vim.uv.fs_stat(vim.fs.joinpath(vim.fs.dirname(vim.fs.dirname(python)), "pyvenv.cfg")) then
-        vim.notify("No uv script environment for " .. vim.fs.basename(file) .. ". Save and :UvScriptSync to install its dependencies.", vim.log.levels.WARN)
-      end
-      local config = vim.deepcopy(vim.lsp.config.basedpyright)
-      config.name = "basedpyright: " .. file
-      config.root_dir = dir
-      if python then config.settings.python = { pythonPath = python } end
-      for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
-        if client.name == "basedpyright" then
-          -- A project file can acquire a script header while it's open.
-          vim.lsp.buf_detach_client(buf, client.id)
-        elseif sync and client.name == config.name then
-          client:stop() -- Re-index even if uv updated the same env in place.
+      run({ "uv", "cache", "dir" }, function(cache)
+        -- Before the first sync, uv may return the surrounding project's
+        -- .venv instead of a cached script env. Use only its base Python.
+        if not python or cache.code ~= 0 or not vim.fs.relpath(vim.trim(cache.stdout), python) then
+          vim.notify("No uv environment for " .. vim.fs.basename(file) .. ". Save and :UvScriptSync to install its dependencies.", vim.log.levels.WARN)
+          python = python and vim.uv.fs_realpath(python)
+        elseif sync then
+          vim.notify("uv dependencies synced for " .. vim.fs.basename(file))
         end
-      end
-      vim.lsp.start(config, { bufnr = buf })
+        attach(python)
+      end)
     end)
   end
 
@@ -74,8 +88,19 @@ vim.api.nvim_create_user_command("UvScriptSync", function()
   elseif vim.fn.executable("uv") == 0 then
     vim.notify("uv is not on Neovim's PATH", vim.log.levels.ERROR)
   else
+    vim.notify("Syncing uv dependencies for " .. vim.fs.basename(vim.api.nvim_buf_get_name(buf)) .. "…")
     configure(buf, true)
   end
 end, { desc = "Install this script's declared dependencies and refresh basedpyright" })
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "python",
+  callback = function(args)
+    vim.keymap.set("n", "<leader>cs", "<cmd>UvScriptSync<cr>", {
+      buffer = args.buf,
+      desc = "Sync uv script dependencies",
+    })
+  end,
+})
 
 return M

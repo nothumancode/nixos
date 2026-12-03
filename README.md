@@ -45,8 +45,10 @@ For a `.py` file with a `# /// script` metadata block (PEP 723), Neovim asks
 uv for that script’s interpreter. Completion, go-to-definition and import
 diagnostics use its dependencies, independently of other files in the project.
 Opening a script does not install packages or run the script. For a new script,
-or after changing its dependencies, save it and run `:UvScriptSync` if you
-trust the dependencies. This runs `uv sync --script` and refreshes basedpyright.
+or after changing its dependencies, save it and press `Space c s` in Normal
+mode if you trust the dependencies. Pause after `Space c` to see **Sync uv
+script dependencies** in the code menu. The shortcut runs `:UvScriptSync`,
+which calls `uv sync --script` and refreshes basedpyright.
 Ordinary Python files keep their usual project environment.
 
 ## Secrets
