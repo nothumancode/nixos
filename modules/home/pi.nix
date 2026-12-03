@@ -1,5 +1,40 @@
-{ inputs, ... }:
+# pi, the coding agent, with its settings, models, npm packages and MCP
+# servers. Also a package, `nix run .#pi`, below.
+{ config, inputs, ... }:
+let
+  module = config.flake.modules.homeManager.pi;
+in
 {
+  # pi with this config, without Home Manager or an install: `nix run .#pi --
+  # <args>` here, `nix run github:nothumancode/nixos#pi` anywhere. It keeps
+  # its own agent directory, ~/.local/state/nix-run/pi, apart from ~/.pi/agent:
+  # this config's files are linked in on every start, and what pi writes there
+  # (logins, sessions) stays. Sign in with /login or the providers' API keys
+  # (OPENAI_API_KEY, OPENROUTER_API_KEY, RADIUS_API_KEY).
+  perSystem =
+    { homeConfig, pkgs, ... }:
+    let
+      hm = homeConfig [ module ];
+    in
+    {
+      packages.pi = pkgs.writeShellApplication {
+        name = "pi";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.findutils
+        ];
+        text = ''
+          dir=''${XDG_STATE_HOME:-$HOME/.local/state}/nix-run/pi
+          mkdir -p "$dir"
+          # Links from an earlier start go first, so files this version dropped go too.
+          find "$dir" -type l -lname '/nix/store/*' -delete
+          cp -rs --no-preserve=mode --remove-destination ${hm.home-files}/.pi/agent/. "$dir"
+          export PI_CODING_AGENT_DIR=$dir
+          exec ${hm.programs.pi-coding-agent.package}/bin/pi "$@"
+        '';
+      };
+    };
+
   flake.modules.homeManager.pi =
     {
       lib,

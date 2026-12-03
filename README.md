@@ -45,6 +45,19 @@ use one on its own: `imports = [ inputs.nixos.modules.homeManager.tmux ];`.
 Most work anywhere. `machine` and the modules in it need this repo's secrets and
 logins. Import each module once, because `core` already includes its features.
 
+pi and Neovim also run with this config without installing anything, here or
+on any machine with Nix:
+
+```sh
+nix run .#pi -- <args>        # elsewhere: nix run github:nothumancode/nixos#pi -- <args>
+nix run .#neovim -- <file>    # elsewhere: nix run github:nothumancode/nixos#neovim -- <file>
+```
+
+They leave your own config alone. pi keeps its agent directory in
+`~/.local/state/nix-run/pi` and signs in with `/login` or the providers' API keys.
+Neovim skips `~/.config/nvim`. `modules/flake/home-packages.nix` turns a Home
+Manager module into such a package, and CI caches each one.
+
 After the first switch, `rebuild` applies changes: `nh os switch` on NixOS,
 `nh darwin switch` on the Macs, `nh home switch` elsewhere. Then `cache-push` uploads the result to our binary
 cache. The checkout is expected at `~/nixos`.

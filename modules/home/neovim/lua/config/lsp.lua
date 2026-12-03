@@ -22,21 +22,20 @@ vim.diagnostic.config({
 
 vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
 
--- Nix: completion for NixOS and Home Manager options, read from this flake.
-local flake = ('(builtins.getFlake "%s")'):format(vim.g.nix_flake)
-local system = ("%s.nixosConfigurations.%s"):format(flake, vim.g.nix_host)
-vim.lsp.config("nixd", {
-  settings = {
-    nixd = {
-      nixpkgs = { expr = ("import %s.inputs.nixpkgs { }"):format(flake) },
-      formatting = { command = { "nixfmt" } },
-      options = {
-        nixos = { expr = system .. ".options" },
-        home_manager = { expr = system .. ".options.home-manager.users.type.getSubOptions [ ]" },
-      },
-    },
-  },
-})
+-- Nix: completion for NixOS and Home Manager options, read from this flake's
+-- checkout. Without one (sandboxes, `nix run .#neovim` elsewhere), nixd keeps
+-- its defaults.
+local nixd = { formatting = { command = { "nixfmt" } } }
+if vim.fn.isdirectory(vim.g.nix_flake) == 1 then
+  local flake = ('(builtins.getFlake "%s")'):format(vim.g.nix_flake)
+  local system = ("%s.nixosConfigurations.%s"):format(flake, vim.g.nix_host)
+  nixd.nixpkgs = { expr = ("import %s.inputs.nixpkgs { }"):format(flake) }
+  nixd.options = {
+    nixos = { expr = system .. ".options" },
+    home_manager = { expr = system .. ".options.home-manager.users.type.getSubOptions [ ]" },
+  }
+end
+vim.lsp.config("nixd", { settings = { nixd = nixd } })
 
 -- TypeScript/JavaScript: tsserver through typescript-language-server. It uses
 -- the project's TypeScript (node_modules) when present, else its own.

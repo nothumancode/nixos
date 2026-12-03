@@ -12,7 +12,39 @@
 # editors doesn't help: Helix is 30 MB plus 184 MB of grammars, and its
 # keys aren't Vim's. Mind a new tool's closure (`nix path-info -Sh`): vtsls
 # was replaced because it brought 250 MB, a second Node.js among it.
+#
+# Also a package, `nix run .#neovim`, below.
+{ config, ... }:
+let
+  module = config.flake.modules.homeManager.neovim;
+in
 {
+  # Neovim with this config, without Home Manager or an install:
+  # `nix run .#neovim -- <args>` here, `nix run github:nothumancode/nixos#neovim`
+  # anywhere. The config comes from the Nix store (-u, and first on
+  # 'runtimepath'), and ~/.config/nvim, if there is one, is left out. Data and
+  # state (undo, shada, logs) are Neovim's usual ones.
+  perSystem =
+    { homeConfig, pkgs, ... }:
+    let
+      hm = homeConfig [ module ];
+      configDir = "${hm.home-files}/.config/nvim";
+      isolate = ''
+        lua local c = vim.fn.stdpath("config")
+        vim.opt.rtp:remove({ c, c .. "/after" })
+        vim.opt.rtp:prepend("${configDir}")
+      '';
+    in
+    {
+      packages.neovim = pkgs.writeShellApplication {
+        name = "nvim";
+        text = ''
+          exec ${hm.programs.neovim.finalPackage}/bin/nvim \
+            --cmd ${pkgs.lib.escapeShellArg isolate} -u ${configDir}/init.lua "$@"
+        '';
+      };
+    };
+
   flake.modules.homeManager.neovim =
     {
       config,
@@ -26,8 +58,8 @@
       # Font symbol fallback (Rex has one built in). Set false for plain ASCII.
       nerdFont = true;
 
-      # nixd reads NixOS and Home Manager options from this flake.
-      flake = "${config.home.homeDirectory}/nixos";
+      # nixd reads NixOS and Home Manager options from this flake: the
+      # checkout in ~/nixos, found when Neovim starts (lua/config/lsp.lua).
       host = "rodat";
 
       treesitter = pkgs.vimPlugins.nvim-treesitter.withPlugins (
@@ -146,7 +178,7 @@
             (lib.mkBefore ''
               -- Set by modules/home/neovim/default.nix
               vim.g.nerd_font = ${lib.boolToString nerdFont}
-              vim.g.nix_flake = "${flake}"
+              vim.g.nix_flake = vim.fs.joinpath(vim.env.HOME, "nixos")
               vim.g.nix_host = "${host}"
             '')
             (builtins.readFile ./init.lua)
