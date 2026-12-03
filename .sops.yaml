@@ -1,5 +1,13 @@
-# Which key sops encrypts new files in secrets/ with. After changing keys here,
-# re-encrypt existing files: sops updatekeys secrets/<file>.yaml
+# Keep age recipients in sync with fnox.toml. Apply recipient changes to
+# existing files with: sops updatekeys secrets/<file>.yaml
 creation_rules:
   - path_regex: secrets/.*
     gcp_kms: projects/default-rodat/locations/global/keyRings/sops/cryptoKeys/sops-key
+    age:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILlOeGj8/zOLEJFqnZJXxIsiQa/LOgPqd5DRhDnb5QyD rodat@nixos.leadforensics
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA4CtA66A+JMfK4mbwnYMNUUc61nHiXrRj/GV44n47XJ rodat@git-bash.leadforensics
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEOezA26ge+9K6dqTJYsQ46RDfXFtb+Gtj7rwBAOxDjf rodat@darwin.studio
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILziOkMpQx/UztFzHStofZoHYuWcgSfpWGYtE/JC7bex rodat@darwin.mini
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOTgqy+ydAgwFyCavJSY2CxeFCRU0yJnauWtV0whyl1O rodat@nixos.beelink
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE0gFr3IcFeO2zVONGD2yMUiGZevXKwEAilvW3bh1puY rodat@linux.modal
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAwYausIyKcWj6XutrAWEXAi2PeaKiND9ikUHZB/mdkr rodat@linux.vercel
