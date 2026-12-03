@@ -1,5 +1,5 @@
-# Builds every x86_64-linux configuration (the flake's `checks`) on pushes to
-# main and on pull requests, and pushes each with its whole closure to
+# Builds every x86_64-linux configuration and package (the flake's `checks`) on
+# pushes to main and on pull requests, and pushes each with its whole closure to
 # nixos-rodat.cachix.org, as `cache-push` does on a machine. Machines then
 # download instead of building when they `rebuild`, and a configuration that
 # doesn't build fails here before anyone switches to it.
