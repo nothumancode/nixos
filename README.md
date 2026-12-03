@@ -48,8 +48,8 @@ leaves a pi already set up there alone; log in with
 `nix run github:nothumancode/nixos#pi -- auth login <provider>`. Set
 `PI_CODING_AGENT_DIR` to use another directory.
 
-The repository is private, so Nix needs a GitHub token to fetch it, for example
-`nix run --option access-tokens "github.com=$(gh auth token)" github:nothumancode/nixos#pi`.
+Nix keeps using the commit it last fetched for an hour; add `--refresh` to get
+one pushed since.
 
 ## Secrets
 
