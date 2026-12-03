@@ -16,6 +16,7 @@
   stdenv,
   fetchurl,
   installShellFiles,
+  makeWrapper,
 }:
 let
   sources = lib.importJSON ./sources.json;
@@ -34,7 +35,10 @@ stdenv.mkDerivation (finalAttrs: {
   # The archive holds the bare binary, not a directory.
   sourceRoot = ".";
 
-  nativeBuildInputs = [ installShellFiles ];
+  nativeBuildInputs = [
+    installShellFiles
+    makeWrapper
+  ];
 
   # The Linux binary keeps its symbol table; stripping it saves 22 of 88 MB.
   # macOS binaries stay as signed.
@@ -45,6 +49,31 @@ stdenv.mkDerivation (finalAttrs: {
     runHook preInstall
     install -Dm755 fnox $out/bin/fnox
     runHook postInstall
+  '';
+
+  # `fnox proxy run` logs every request (INFO) and, unsandboxed, a warning
+  # (WARN) to stderr, which the child shares, so they land on a TUI behind the
+  # proxy (pi, Claude Code). fnox has no flag to mute them, only RUST_LOG, so
+  # for `fnox proxy` the wrapper sets a filter on those two targets. It leaves
+  # RUST_LOG alone when it is already set, or with -v/--verbose before `--`
+  # (any RUST_LOG overrides -v). The child inherits the filter, which names
+  # only fnox's own targets. To see requests: RUST_LOG=fnox::proxy=info.
+  postFixup = ''
+    wrapProgram $out/bin/fnox --run '
+      if [[ ! -v RUST_LOG ]]; then
+        fnox_proxy=
+        for arg in "$@"; do
+          case $arg in
+            --) break ;;
+            -v | --verbose) fnox_proxy= ; break ;;
+            proxy) fnox_proxy=1 ;;
+          esac
+        done
+        if [[ -n $fnox_proxy ]]; then
+          export RUST_LOG=fnox::proxy=error,fnox::commands::proxy=error
+        fi
+        unset fnox_proxy arg
+      fi'
   '';
 
   postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''

@@ -119,7 +119,9 @@ in
           vscode-langservers-extracted # eslint, jsonls
           yaml-language-server
           prettierd
-          # Python
+          # Python. Give uv a Nix-native fallback for PEP 723 scripts.
+          uv
+          python3
           basedpyright
           ruff
           # Shell

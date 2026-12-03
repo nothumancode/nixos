@@ -56,6 +56,7 @@ vim.lsp.config("ts_ls", {
 
 -- Python: basedpyright for types (at pyright's "standard" strictness), ruff for lint.
 vim.lsp.config("basedpyright", {
+  root_dir = require("config.uv_script").root_dir,
   settings = { basedpyright = { analysis = { typeCheckingMode = "standard" } } },
 })
 

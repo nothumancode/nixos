@@ -39,6 +39,16 @@ A new machine has neither the repo nor an agent yet. Either ask an agent on a
 machine that has them ("walk me through setting up a new NixOS-WSL machine"), or
 follow Bootstrap in [the skill](.agents/skills/machine-setup/SKILL.md#bootstrap).
 
+## Python scripts in Neovim
+
+For a `.py` file with a `# /// script` metadata block (PEP 723), Neovim asks
+uv for that script’s interpreter. Completion, go-to-definition and import
+diagnostics use its dependencies, independently of other files in the project.
+Opening a script does not install packages or run the script. For a new script,
+or after changing its dependencies, save it and run `:UvScriptSync` if you
+trust the dependencies. This runs `uv sync --script` and refreshes basedpyright.
+Ordinary Python files keep their usual project environment.
+
 ## Secrets
 
 `secrets/env.yaml` is encrypted with sops-nix. Each of its keys is exported as
