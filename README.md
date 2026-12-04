@@ -19,11 +19,12 @@ name. Modules get flake inputs from the file they're in, not from `specialArgs`.
 ```
 flake.nix               inputs; outputs are everything under hosts/ and modules/
 hosts/wsl/              nixosConfigurations.rodat, NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
+hosts/beelink/          nixosConfigurations.beelink, a NixOS desktop whose user is tomas (once its hardware file is in)
 hosts/studio/, hosts/mini/   darwinConfigurations: the Mac Studio and Mac mini (aarch64-darwin)
 hosts/linux/            homeConfigurations for Linux without NixOS
 hosts/sandbox/          the sandbox image for Modal and Vercel; see Sandboxes below
 modules/base.nix        nixos.base and darwin.base, the profiles every NixOS host and Mac starts from
-modules/user.nix        the user, with Home Manager (homeManager.machine) on NixOS and the Macs
+modules/user.nix        the user (`user`, rodat unless the host sets it), with Home Manager (homeManager.machine) on NixOS and the Macs
 modules/nix.nix, nh.nix, fonts.nix   Nix itself, nh and `rebuild`, fonts: on NixOS, the Macs and other Linux
 modules/docker.nix      Docker Engine on NixOS
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`), system and Home Manager
