@@ -29,7 +29,7 @@ modules/docker.nix      Docker Engine on NixOS
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`), system and Home Manager
 modules/binary-caches/  the binary caches every machine pulls from; see Binary caches below
 modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, pi, wit, fnox, relate, CLI tools
-modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, cache-push, gcloud, Rex, cns
+modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, Doppler CLI, cache-push, gcloud, Rex, cns
 modules/home/standalone.nix   homeManager.standalone, only for Linux without NixOS
 modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
 modules/flake/          the flake's systems, formatter and checks
@@ -104,6 +104,10 @@ links `~/.config/fnox/config.toml` to that file; edits need no rebuild. Keep
 plaintext secrets out of it: use encrypted values or provider references instead.
 fnox itself is upstream's release binary, not nixpkgs' older build;
 `pkgs/fnox/update.sh` moves it to the latest release, then `rebuild`.
+
+On machines with Doppler, `dg KEY` prints one secret in plain text.
+It uses Doppler’s usual scope; override the project with `-p` or the config
+with `-c`. For example: `TOKEN="$(dg TOKEN -c dev)" my-command`.
 
 `pi` and `claude` launch directly and inherit the calling shell’s environment.
 
