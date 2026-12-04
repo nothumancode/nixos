@@ -6,6 +6,7 @@ path: modules/home/core.nix
 INCLUDES:
   - "[[Module/modules/home/claude.nix]]"
   - "[[Module/modules/home/direnv.nix]]"
+  - "[[Module/modules/home/dotenvx.nix]]"
   - "[[Module/modules/home/fnox.nix]]"
   - "[[Module/modules/home/gh.nix]]"
   - "[[Module/modules/home/mcp.nix]]"

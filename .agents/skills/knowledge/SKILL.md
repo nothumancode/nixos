@@ -121,30 +121,51 @@ describes: `MERGE (t:Tool {name: 'mcpfs'}) SET t.title = 'mcpfs', t.kind =
 - No secrets, tokens or personal details such as email addresses. Secret
   nodes hold names and where the values live, never values.
 
-## What the vault needs (relate 1.5.0)
+## How .brain fits relate (1.5.0)
 
-- One process at a time may have it open for writing. Never leave relate
-  running on `.brain` (`relate serve`, its MCP server, the interactive shell):
-  everyone else gets exit 5 until it closes. `brain` retries for 10 s.
-- Every node has a unique `name`, which is its file name. relate names a note
-  after `name`, else `title`, else the alphabetically first property, whatever
-  key `ontology.yaml` declares, and when that isn't the declared key the next
-  open refuses the whole vault. So always set `name`, keep it safe in a path
-  (`/` makes subfolders, case doesn't distinguish), and never rename it.
+The vault is stored the way relate's markdown codec expects, so its
+limitations never come up. Keep it that way; `brain` checks the first three
+rules after every call that may write, and says how to fix what it finds.
+
+- Every node has a `name`: letters, digits, `.`, `_`, `-`, and `/` for
+  subfolders, unique within its label regardless of case. It is the note's file
+  name. relate names a label's notes after the property it learned from the
+  label's first node (`name` first, else `title`, else the alphabetically first
+  property), whatever `ontology.yaml` declares, and a note not named after the
+  declared key makes the next open refuse the whole vault. Other characters are
+  escaped in the file name, and the name is read back escaped.
+- Every label is declared in `ontology.yaml` with `name` as its key, before its
+  first node exists. relate then refuses any node of it without a `name`.
 - One label per node: a second label moves the note to another folder. A
   learning's kind is its `kind` property.
 - No properties on relationships, and no relationship types declared in
-  `ontology.yaml`: relate enforces a declared type's single from and to label.
+  `ontology.yaml`: relate would enforce a declared type's single from and to
+  label, and ABOUT, FOR and WORKED_ON point at many.
+- The text is the `body` property, relate's default note body; everything else
+  stays in the frontmatter, so no body configuration has to travel with the
+  notes.
+- One process at a time may have the store open for writing. Never leave relate
+  running on `.brain` (`relate serve`, an MCP server, its interactive shell):
+  everyone else gets exit 5 until it closes. `brain` retries for 10 s.
+- Pass values as JSON on stdin (`--fetch-params p=/dev/stdin`, as above):
+  `--param` reads a value as JSON first, so dates and versions (`2026-12-04`,
+  `1.5.0`) fail.
 - Delete with Cypher (`DETACH DELETE`), not by deleting the file: a note that
   others link to comes back as an empty stub.
-- Editing notes by hand is fine while no relate process has the store open.
-  Afterwards run `brain "RETURN 1"`: it reads the notes, validates them and
-  rewrites them in canonical form.
-- A write that fails with "final checkpoint failed" (exit 1) is already
-  committed to the log: fix the node rather than repeat the write.
-- `--param` reads a value as JSON first, so dates and versions (`2026-12-04`,
-  `1.5.0`) fail; pass values as JSON on stdin with `--fetch-params p=/dev/stdin`,
-  as above.
-- Git ignores `.brain/.relate/` (engine state; `brain` rebuilds it from the
+- Edit notes by hand only while no relate process has the store open, and
+  never change a `name` there: rename by creating the node anew and deleting
+  the old one. Afterwards run `brain "RETURN 1"`, which reads the notes,
+  validates them and rewrites them in canonical form.
+- Git ignores `.brain/.relate/` (engine state that `brain` rebuilds from the
   notes in a fresh checkout), the `.relate.lock` and `.relate.writer` markers,
   and the `index.md` and `log.md` views relate regenerates.
+
+If the store refuses to open, the notes are the cause, and git has the last
+good version: `git diff .brain` shows what changed. Fix or revert the note
+(`git checkout -- .brain/<Label>/<name>.md`), delete `.brain/.relate/` if it
+still refuses, and run `brain "RETURN 1"`. A write that failed with "final
+checkpoint failed" (exit 1) is in `.brain/.relate/` only, so it disappears that
+way too; redo it correctly.
+
+These are known relate behaviours that the layout works around; the user
+decided not to report them (2026-12-03).

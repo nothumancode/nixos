@@ -253,6 +253,7 @@ either. To add a cache, add it to `modules/binary-caches/_caches.nix`.
             imports = [ ./_hardware.nix config.flake.modules.nixos.base ];
             nixpkgs.hostPlatform = "x86_64-linux";
             networking.hostName = "<hostname>";
+            # user = "tomas";           # if not rodat (hosts/beelink)
             boot.loader.systemd-boot.enable = true;
             boot.loader.efi.canTouchEfiVariables = true;
             # zscaler.enable = true;   # on the work network
@@ -264,7 +265,10 @@ either. To add a cache, add it to `modules/binary-caches/_caches.nix`.
     ```
 
     A user created by the installer keeps its password; otherwise run
-    `sudo passwd rodat`.
+    `sudo passwd <user>`. A machine that already runs NixOS keeps only what this
+    file declares: first carry over the rest of its `/etc/nixos/configuration.nix`
+    (boot loader, hostname, desktop, networking, locale, the user's other groups,
+    `stateVersion`), or the switch removes it.
 
   - New Mac: copy `hosts/studio` to `hosts/<name>` and change the name in both
     `flake.darwinConfigurations.<name>` and `programs.nh.flake`. CI only has

@@ -12,7 +12,9 @@
 #   a checkout without it only opens as a vault with this flag; harmless after;
 # - relate from PATH (homeManager.core installs it), else `nix run <repo>#relate`;
 # - retries while another process has the store open (exit 5): Relate allows
-#   one writer, and a call like this holds it for milliseconds.
+#   one writer, and a call like this holds it for milliseconds;
+# - after every call that may write, a check of the rules that keep the vault
+#   openable (check below), while a mistake is still easy to undo.
 set -euo pipefail
 
 root="$(git -C "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" rev-parse --show-toplevel)"
@@ -81,4 +83,40 @@ if [[ ${1-} == brief ]]; then
   exit
 fi
 
-run "$@"
+# relate names each note after the key its label learned from its first node:
+# `name` when that node had one, else `title` or another property, whatever
+# ontology.yaml declares; and once a note isn't named after the declared key,
+# the next open refuses the whole vault. So every node needs a `name` that is
+# safe in a path, one label, and that label declared in ontology.yaml (which
+# then refuses nodes without `name`). This finds nodes that break that.
+check() {
+  local declared bad
+  # The labels under ontology.yaml's top-level `nodes:` key.
+  declared="$(awk '
+    /^[^ #]/ { in_nodes = /^nodes:/ }
+    in_nodes && /^  [A-Za-z][A-Za-z0-9_]*:[[:space:]]*$/ {
+      sub(/:.*/, ""); sub(/^ +/, ""); printf "%s\"%s\"", sep, $0; sep = ","
+    }' "$db/ontology.yaml")"
+  bad="$(run --read-only --mode jsonl --max-rows 0 --param "declared=[$declared]" \
+    "MATCH (n)
+     WHERE size(labels(n)) <> 1 OR NOT labels(n)[0] IN \$declared OR n.name IS NULL
+        OR NOT n.name =~ '[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*'
+     RETURN labels(n) AS labels, n.name AS name, n.title AS title LIMIT 20")"
+  [[ -z $bad ]] && return 0
+  cat >&2 <<EOF
+brain: these nodes break the vault's rules (.agents/skills/knowledge/SKILL.md):
+$bad
+Every node needs one label declared in .brain/ontology.yaml and a name made of
+letters, digits, '.', '_', '-' and '/'. Fix it now, while the vault still opens:
+DETACH DELETE them, declare a new label in ontology.yaml, then create them again
+with a name. Only then edit their notes by hand.
+EOF
+  return 1
+}
+
+status=0
+run "$@" || status=$?
+if ((status == 0)) && [[ " $* " != *" --read-only"* ]]; then
+  check || status=$?
+fi
+exit "$status"

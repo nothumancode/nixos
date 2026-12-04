@@ -16,7 +16,6 @@
   stdenv,
   fetchurl,
   installShellFiles,
-  makeWrapper,
 }:
 let
   sources = lib.importJSON ./sources.json;
@@ -35,10 +34,7 @@ stdenv.mkDerivation (finalAttrs: {
   # The archive holds the bare binary, not a directory.
   sourceRoot = ".";
 
-  nativeBuildInputs = [
-    installShellFiles
-    makeWrapper
-  ];
+  nativeBuildInputs = [ installShellFiles ];
 
   # The Linux binary keeps its symbol table; stripping it saves 22 of 88 MB.
   # macOS binaries stay as signed.
@@ -49,31 +45,6 @@ stdenv.mkDerivation (finalAttrs: {
     runHook preInstall
     install -Dm755 fnox $out/bin/fnox
     runHook postInstall
-  '';
-
-  # Traces go to the same terminal as the child TUI. Disable tracing, not
-  # stderr: command errors and the child's own output must still get through.
-  postFixup = ''
-    wrapProgram $out/bin/fnox --run '
-      # The internal per-prompt hook has a fast path only when RUST_LOG is unset.
-      if [[ ! -v RUST_LOG && $1 != hook-env ]]; then
-        export RUST_LOG=off
-        for arg in "$@"; do
-          case $arg in
-            --) break ;;
-            -v | --verbose) unset RUST_LOG; break ;;
-          esac
-        done
-      fi
-
-      # `activate` embeds current_exe() in the shell function. Point it back
-      # at this wrapper or interactive fnox calls bypass the filter entirely.
-      if [[ $1 == activate ]]; then
-        bin=${placeholder "out"}/bin
-        hook="$("$bin/.fnox-wrapped" "$@")" || exit $?
-        printf "%s\n" "''${hook//"$bin/.fnox-wrapped"/"$bin/fnox"}"
-        exit
-      fi'
   '';
 
   postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
@@ -89,7 +60,7 @@ stdenv.mkDerivation (finalAttrs: {
     [[ "$($out/bin/fnox --version)" == "fnox ${finalAttrs.version}" ]]
     for shell in bash zsh; do
       hook="$($out/bin/fnox activate "$shell")"
-      [[ $hook == *"$out/bin/fnox"* && $hook != *".fnox-wrapped"* ]]
+      [[ $hook == *"$out/bin/fnox"* ]]
     done
     runHook postInstallCheck
   '';

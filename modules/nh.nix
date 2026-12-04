@@ -5,20 +5,17 @@
 # NH_FLAKE. Without a "#name" suffix nh builds the configuration named after
 # the hostname, so hosts whose configuration has another name set
 # programs.nh.flake (hosts/).
-{ config, ... }:
 let
-  inherit (config) user;
-
-  # NixOS and nix-darwin alike.
+  # NixOS and nix-darwin alike. config.user is the system's (modules/user.nix).
   system =
     switch:
     { config, lib, ... }:
     {
       programs.nh = {
         enable = true;
-        flake = lib.mkDefault "${config.users.users.${user}.home}/nixos";
+        flake = lib.mkDefault "${config.users.users.${config.user}.home}/nixos";
       };
-      home-manager.users.${user}.home.shellAliases.rebuild = switch;
+      home-manager.users.${config.user}.home.shellAliases.rebuild = switch;
     };
 in
 {

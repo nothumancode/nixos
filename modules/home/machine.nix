@@ -13,6 +13,7 @@
         core
         cachix
         cns
+        doppler
         rex
         secrets
         zscaler

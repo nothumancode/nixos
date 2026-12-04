@@ -2,6 +2,10 @@
 # (homeManager.machine, modules/home/machine.nix) applied through Home
 # Manager's NixOS and nix-darwin modules. Other Linux machines run Home Manager
 # on its own (hosts/linux).
+#
+# The user is an option of each system, `user`, so a host with another user
+# sets it (hosts/beelink: tomas). Features that act on the user (nh.nix,
+# docker.nix) read config.user from the system too.
 {
   config,
   inputs,
@@ -9,9 +13,13 @@
   ...
 }:
 let
-  inherit (config) user;
+  userOption.options.user = lib.mkOption {
+    type = lib.types.str;
+    default = "rodat";
+    description = "This machine's user, who gets homeManager.machine.";
+  };
 
-  homeManager = {
+  homeManager = user: {
     useGlobalPkgs = true;
     useUserPackages = true;
     # Move aside files Home Manager would replace instead of failing, e.g.
@@ -21,30 +29,34 @@ let
   };
 in
 {
-  options.user = lib.mkOption {
-    type = lib.types.str;
-    default = "rodat";
-    description = "The user on NixOS hosts and Macs.";
-  };
+  flake.modules.nixos.base =
+    { config, ... }:
+    {
+      imports = [
+        inputs.home-manager.nixosModules.home-manager
+        userOption
+      ];
 
-  config.flake.modules.nixos.base = {
-    imports = [ inputs.home-manager.nixosModules.home-manager ];
+      users.users.${config.user} = {
+        isNormalUser = true;
+        extraGroups = [ "wheel" ];
+      };
 
-    users.users.${user} = {
-      isNormalUser = true;
-      extraGroups = [ "wheel" ];
+      home-manager = homeManager config.user;
     };
 
-    home-manager = homeManager;
-  };
+  flake.modules.darwin.base =
+    { config, ... }:
+    {
+      imports = [
+        inputs.home-manager.darwinModules.home-manager
+        userOption
+      ];
 
-  config.flake.modules.darwin.base = {
-    imports = [ inputs.home-manager.darwinModules.home-manager ];
+      # The user whose defaults and Home Manager config this applies.
+      system.primaryUser = config.user;
+      users.users.${config.user}.home = "/Users/${config.user}";
 
-    # The user whose defaults and Home Manager config this applies.
-    system.primaryUser = user;
-    users.users.${user}.home = "/Users/${user}";
-
-    home-manager = homeManager;
-  };
+      home-manager = homeManager config.user;
+    };
 }

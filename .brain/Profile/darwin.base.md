@@ -4,6 +4,7 @@ class: darwin
 name: darwin.base
 path: modules/base.nix
 INCLUDES:
+  - "[[Module/modules/1password.nix]]"
   - "[[Module/modules/binary-caches/default.nix]]"
   - "[[Module/modules/fonts.nix]]"
   - "[[Module/modules/nh.nix]]"

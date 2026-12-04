@@ -4,6 +4,7 @@ class: nixos
 name: nixos.base
 path: modules/base.nix
 INCLUDES:
+  - "[[Module/modules/1password.nix]]"
   - "[[Module/modules/binary-caches/default.nix]]"
   - "[[Module/modules/docker.nix]]"
   - "[[Module/modules/fonts.nix]]"

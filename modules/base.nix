@@ -1,6 +1,6 @@
-# The profiles every host starts from: nixos.base for NixOS hosts (hosts/wsl)
-# and darwin.base for the Macs (hosts/studio, hosts/mini). Features add their
-# part to them: the user with Home Manager (user.nix), Nix (nix.nix,
+# The profiles every host starts from: nixos.base for NixOS hosts (hosts/wsl,
+# hosts/beelink) and darwin.base for the Macs (hosts/studio, hosts/mini).
+# Features add their part to them: the user with Home Manager (user.nix), Nix (nix.nix,
 # binary-caches/), nh, fonts, Docker, Zscaler and FUSE (home/mcpfs.nix);
 # `grep -r nixos.base` finds them all. What's here is the rest.
 {

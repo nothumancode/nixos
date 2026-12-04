@@ -1,9 +1,9 @@
 ---
 type: Command
-command: fnox --verbose proxy run -- pi
+command: fnox --verbose <command>
 name: fnox-verbose
 FOR:
   - "[[Tool/fnox]]"
 ---
 
-See fnox proxy logs for one run (tracing is off by default); RUST_LOG also works and is inherited by the child.
+Show debug output for a fnox command.

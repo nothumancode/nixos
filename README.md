@@ -19,21 +19,23 @@ name. Modules get flake inputs from the file they're in, not from `specialArgs`.
 ```
 flake.nix               inputs; outputs are everything under hosts/ and modules/
 hosts/wsl/              nixosConfigurations.rodat, NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
+hosts/beelink/          nixosConfigurations.beelink, a NixOS desktop whose user is tomas (once its hardware file is in)
 hosts/studio/, hosts/mini/   darwinConfigurations: the Mac Studio and Mac mini (aarch64-darwin)
 hosts/linux/            homeConfigurations for Linux without NixOS
 hosts/sandbox/          the sandbox image for Modal and Vercel; see Sandboxes below
 modules/base.nix        nixos.base and darwin.base, the profiles every NixOS host and Mac starts from
-modules/user.nix        the user, with Home Manager (homeManager.machine) on NixOS and the Macs
+modules/user.nix        the user (`user`, rodat unless the host sets it), with Home Manager (homeManager.machine) on NixOS and the Macs
 modules/nix.nix, nh.nix, fonts.nix   Nix itself, nh and `rebuild`, fonts: on NixOS, the Macs and other Linux
 modules/docker.nix      Docker Engine on NixOS
+modules/1password.nix   the 1Password CLI, op: Windows' op.exe on WSL, nixpkgs' elsewhere
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`), system and Home Manager
 modules/binary-caches/  the binary caches every machine pulls from; see Binary caches below
-modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, pi, wit, fnox, relate, CLI tools
-modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, cache-push, gcloud, Rex, cns
+modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, pi, wit, fnox, dotenvx, relate, CLI tools
+modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, Doppler CLI, cache-push, gcloud, Rex, cns
 modules/home/standalone.nix   homeManager.standalone, only for Linux without NixOS
 modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
 modules/flake/          the flake's systems, formatter and checks
-pkgs/                   packages nixpkgs lacks or lags on (fnox, relate: upstream's release binaries; mcpfs: built from source), each also `nix run .#<name>` and updated by its `update.sh`
+pkgs/                   packages nixpkgs lacks or lags on (fnox, relate: upstream's release binaries; dotenvx: upstream's, built with our features and mirrored to a release here; mcpfs: built from source), each also `nix run .#<name>` and updated by its `update.sh`
 fnox.toml               global fnox config and encrypted secrets; see Secrets below
 .agents/skills/         instructions for coding agents (also linked from .claude/skills/)
 .brain/                 what agents learned that the code doesn't show: a Relate knowledge graph as markdown notes; see AGENTS.md
@@ -45,11 +47,12 @@ use one on its own: `imports = [ inputs.nixos.modules.homeManager.tmux ];`.
 Most work anywhere. `machine` and the modules in it need this repo's secrets and
 logins. Import each module once, because `core` already includes its features.
 
-Claude Code, pi, Neovim and tmux also run with this config without installing
+Claude Code, Codex, pi, Neovim and tmux also run with this config without installing
 anything, here or on any machine with Nix:
 
 ```sh
 nix run .#claude -- <args>    # elsewhere: nix run github:nothumancode/nixos#claude -- <args>
+nix run .#codex -- <args>     # elsewhere: nix run github:nothumancode/nixos#codex -- <args>
 nix run .#pi -- <args>        # elsewhere: nix run github:nothumancode/nixos#pi -- <args>
 nix run .#neovim -- <file>    # elsewhere: nix run github:nothumancode/nixos#neovim -- <file>
 nix run .#tmux -- <args>      # elsewhere: nix run github:nothumancode/nixos#tmux -- <args>
@@ -57,7 +60,8 @@ nix run .#tmux -- <args>      # elsewhere: nix run github:nothumancode/nixos#tmu
 
 They leave your own config alone. Claude Code and pi keep their directories in
 `~/.local/state/nix-run/claude` and `~/.local/state/nix-run/pi`, so sign in
-again there (`/login`, or the providers' API keys). Neovim skips
+again there (`/login`, or the providers' API keys). Codex likewise keeps its login
+and sessions in `~/.local/state/nix-run/codex`, separate from `~/.codex`. Neovim skips
 `~/.config/nvim`. tmux runs its own server (`tmux -L nix-run`) and saves
 sessions in `~/.local/state/nix-run/tmux`. `modules/flake/home-packages.nix`
 turns a Home Manager module into such a package, says which modules have none
@@ -104,9 +108,12 @@ links `~/.config/fnox/config.toml` to that file; edits need no rebuild. Keep
 plaintext secrets out of it: use encrypted values or provider references instead.
 fnox itself is upstream's release binary, not nixpkgs' older build;
 `pkgs/fnox/update.sh` moves it to the latest release, then `rebuild`.
-Tracing is off by default so `fnox proxy run -- pi` leaves Pi’s terminal alone.
-Use `fnox --verbose proxy run -- pi` for debugging, or set `RUST_LOG` to choose
-which traces to show. A command launched by fnox inherits the filter.
+
+On machines with Doppler, `dg KEY` prints one secret in plain text.
+It uses Doppler’s usual scope; override the project with `-p` or the config
+with `-c`. For example: `TOKEN="$(dg TOKEN -c dev)" my-command`.
+
+`pi` and `claude` launch directly and inherit the calling shell’s environment.
 
 ## Binary caches
 
