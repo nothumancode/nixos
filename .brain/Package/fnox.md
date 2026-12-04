@@ -9,4 +9,4 @@ PROVIDES:
   - "[[Tool/fnox]]"
 ---
 
-Seconds to install, 66 MB vs 155 MB; Linux build lacks only FIDO2. Wrapper keeps fnox tracing off unless --verbose or RUST_LOG is set.
+Seconds to install, 66 MB vs 155 MB; Linux build lacks only FIDO2. Installs the upstream executable directly.

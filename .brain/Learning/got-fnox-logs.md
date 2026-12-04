@@ -18,4 +18,4 @@ TAGGED:
   - "[[Topic/terminal]]"
 ---
 
-pkgs/fnox wraps fnox so tracing is off by default (unless RUST_LOG is set or -v/--verbose is passed). The first fix missed because fnox's bash integration called the unwrapped binary. The child inherits the filter. Debug an opt-in proxy with fnox --verbose proxy run -- pi. Keep pi and claude themselves unwrapped: the proxy filters credentials from the child environment. The user removed the automatic launchers because agent shells need additional secrets.
+The user rejected both automatic and optional fnox launchers for pi and claude: the proxy filters the environment and agent shells need additional secrets. Do not reintroduce the launchers to quiet TUI logs. The fnox package also installs the release binary directly; logging and shell activation use upstream defaults.

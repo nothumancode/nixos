@@ -105,10 +105,7 @@ plaintext secrets out of it: use encrypted values or provider references instead
 fnox itself is upstream's release binary, not nixpkgs' older build;
 `pkgs/fnox/update.sh` moves it to the latest release, then `rebuild`.
 
-Run `pi` or `claude` directly when the agent or its shell needs extra exported
-secrets. To opt into the proxy for one session, use `fnox proxy run -- pi` or
-`fnox proxy run -- claude`. Proxy tracing is off by default; use
-`fnox --verbose proxy run -- pi` to debug.
+`pi` and `claude` launch directly and inherit the calling shell’s environment.
 
 ## Binary caches
 
