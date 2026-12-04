@@ -1,4 +1,4 @@
-# WSL: Windows programs (clip.exe, explorer.exe, the Windows rex CLI) run
+# WSL: Windows programs (clip.exe, explorer.exe) run
 # through the socket named in WSL_INTEROP, which belongs to the terminal session
 # that started the process. The tmux server and its panes outlive that session,
 # so when its socket is gone, switch to the newest live one. Each socket is

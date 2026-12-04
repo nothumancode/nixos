@@ -34,9 +34,18 @@
         # The hostname is "nixos", so nh needs the configuration name.
         programs.nh.flake = "/home/rodat/nixos#rodat";
 
-        # rex runs the Windows CLI to reach the Rex server on Windows.
-        home-manager.users.rodat.programs.rex.windowsCli =
-          "/mnt/c/Users/RodaT/AppData/Local/Superlogical/Rex/rex.com";
+        # This distro runs its own Rex server, separate from the one on Windows, as
+        # the systemd user service `rex`. Lingering keeps it up with no one logged
+        # in. 127.0.0.1:7298 is for `cns forward lf-nixos 7298` from the Mac Studio,
+        # whose Tailscale serve publishes the forward on the tailnet. Anyone who
+        # reaches that address gets a shell as rodat, so it stays on loopback and
+        # cns grants decide who reaches it. WSL2 distros share one network stack,
+        # so the port must be free in all of them.
+        home-manager.users.rodat.services.rex = {
+          enable = true;
+          extraListen = [ "http://127.0.0.1:7298" ];
+          allowAnonymous = true;
+        };
 
         # WSL2 distros share one network stack, and the Mise distro's cns daemon
         # already listens on the default port, 47381. Each daemon has its own

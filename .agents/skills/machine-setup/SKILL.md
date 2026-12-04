@@ -350,9 +350,10 @@ so give this machine's daemon its own `services.cns.port`, as `hosts/wsl` does.
 Don't run `cns up --install`. Pairing devices (`cns pair`) is up to the user.
 
 ### rex
-On WSL, `rex` runs the Windows CLI at the path set in `hosts/wsl/default.nix`. Rex
-must be installed on Windows at that path and running. On macOS the config
-installs the native Rex CLI.
+The config installs the native Rex CLI everywhere, WSL included. On WSL, the
+distro also runs its own Rex server as the systemd user service `rex`
+(`services.rex` in `hosts/wsl/default.nix`), separate from the Rex server on
+Windows; read `journalctl --user -u rex`.
 
 ### font-windows
 Windows terminals need GeistMono Nerd Font installed on Windows. Copy it to the

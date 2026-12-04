@@ -1,41 +1,24 @@
-# Rex, the terminal multiplexer.
-#
-# On Linux and macOS this is the native Rex from the rex flake. On WSL, set
-# programs.rex.windowsCli: `rex` and `rex-open` then run the Windows CLI through
-# WSL interop and talk to the Rex server on Windows over its named pipe. Rex
-# passes REX_BLOCK into WSL (via WSLENV), so commands act on the pane they were
-# run from.
+# Rex, the terminal multiplexer: the native Rex from the rex flake, on Linux
+# (WSL included) and macOS. A host that runs its own Rex server turns on
+# services.rex, as hosts/wsl does.
 #
 # Claude Code also gets Rex's skill and SessionStart hook. They're what
 # `rex skill setup` installs, but settings.json here is managed by Home
-# Manager (and on WSL that command writes to the Windows-side ~/.claude). Both
-# are stubs that ask the installed rex for its current guide, so Rex upgrades
+# Manager. Both are stubs that ask the installed rex for its current guide, so Rex upgrades
 # need no change here.
 { inputs, ... }:
 {
   flake.modules.homeManager.rex =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
+    { pkgs, ... }:
     let
-      cfg = config.programs.rex;
       nativeRex = inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex;
-      onWsl = cfg.windowsCli != null;
 
       rex = pkgs.symlinkJoin {
-        name = "rex-${lib.optionalString onWsl "wsl-"}${nativeRex.version}";
-        # The native package provides the terminfo entry and SSH guard. On WSL the
-        # entry points go to the Windows CLI instead; earlier paths win in
-        # symlinkJoin.
-        paths =
-          lib.optionals onWsl [
-            (pkgs.writeShellScriptBin "rex" ''exec ${lib.escapeShellArg cfg.windowsCli} "$@"'')
-            (pkgs.writeShellScriptBin "rex-open" ''exec ${lib.escapeShellArg cfg.windowsCli} open "$@"'')
-          ]
-          ++ [ nativeRex ];
+        name = "rex-${nativeRex.version}";
+        # The native package also provides the terminfo entry and SSH guard.
+        paths = [ nativeRex ];
+        # services.rex starts the server with lib.getExe.
+        meta.mainProgram = "rex";
         # The package ships no shell completions, so generate them.
         nativeBuildInputs = [ pkgs.installShellFiles ];
         postBuild = ''
@@ -48,17 +31,6 @@
     in
     {
       imports = [ inputs.rex.homeManagerModules.default ];
-
-      options.programs.rex.windowsCli = lib.mkOption {
-        type = lib.types.nullOr lib.types.str;
-        default = null;
-        example = "/mnt/c/Users/me/AppData/Local/Superlogical/Rex/rex.com";
-        description = ''
-          WSL only: the Windows Rex CLI (rex.com, the console-mode CLI; rex.exe is
-          the GUI app) as a path inside WSL. When set, `rex` and `rex-open` run it
-          so they reach the Rex server on Windows. Leave null on Linux and macOS.
-        '';
-      };
 
       config = {
         programs.rex = {
