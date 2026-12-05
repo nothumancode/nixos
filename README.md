@@ -19,7 +19,7 @@ name. Modules get flake inputs from the file they're in, not from `specialArgs`.
 ```
 flake.nix               inputs; outputs are everything under hosts/ and modules/
 hosts/wsl/              nixosConfigurations.rodat, NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
-hosts/beelink/          nixosConfigurations.beelink, a NixOS desktop whose user is tomas (once its hardware file is in)
+hosts/beelink/          nixosConfigurations.beelink, a NixOS desktop whose user is tomas
 hosts/studio/, hosts/mini/   darwinConfigurations: the Mac Studio and Mac mini (aarch64-darwin)
 hosts/linux/            homeConfigurations for Linux without NixOS
 hosts/sandbox/          the sandbox image for Modal and Vercel; see Sandboxes below
@@ -82,6 +82,22 @@ broken.
 A new machine has neither the repo nor an agent yet. Either ask an agent on a
 machine that has them ("walk me through setting up a new NixOS-WSL machine"), or
 follow Bootstrap in [the skill](.agents/skills/machine-setup/SKILL.md#bootstrap).
+
+### First switch on the Beelink
+
+The Beelink still runs its previous configuration from `~/.config/nixos`.
+`hosts/beelink` keeps its user, `tomas` (UID 1000, `/home/tomas`), as it is,
+and its second account, `rodat` (UID 1001), without Home Manager.
+Its hostname is `nixos`, like NixOS-WSL's, so name
+the configuration: `#beelink`.
+
+Build without activating: `nh os build "$HOME/nixos#beelink"`. `nh os test` is
+no dry run: it leaves the boot default unchanged, but applies Home Manager to
+`/home/tomas` at once, and Home Manager moves the dotfiles it replaces to
+`*.hm-backup`. Back up important dotfiles and review what the old configuration
+has that this one doesn't (its Home Manager desktop, SOPS secrets) first. Once
+login, sudo and your services work, run `nh os switch "$HOME/nixos#beelink"`
+and `cache-push`.
 
 ## Python scripts in Neovim
 
