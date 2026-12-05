@@ -11,7 +11,8 @@
         pkgs.git
         pkgs.curl
         pkgs.gnupg
-        pkgs.vim
+        # No vim: every user has Neovim (homeManager.core), and root keeps
+        # NixOS's default editor, nano.
       ];
     };
 
