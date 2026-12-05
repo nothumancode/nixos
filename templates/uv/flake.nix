@@ -52,7 +52,10 @@
           ...
         }:
         let
-          inherit ((lib.importTOML ./pyproject.toml).project) name;
+          pyproject = lib.importTOML ./pyproject.toml;
+          # The project's name as uv.lock and the package set spell it
+          # (normalized, PEP 503): "My_App" is my-app.
+          name = inputs.pyproject-nix.lib.pypa.normalizePackageName pyproject.project.name;
 
           # Python, and everything loaded into it, comes from the nixpkgs that
           # nixpkgs-python pins: a library from a newer nixpkgs could need a

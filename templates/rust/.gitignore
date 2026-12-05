@@ -5,3 +5,7 @@
 # nix build's output links
 result
 result-*
+# Local secrets and settings (AGENTS.md): never in git, so never in the store
+.env
+.env.*
+!.env.example

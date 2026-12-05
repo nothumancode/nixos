@@ -4,7 +4,7 @@ confirmed: 2026-12-05
 kind: Open
 name: open-templates-ci
 status: open
-title: The templates workflow has not run yet; the templates were only built on x86_64-linux
+title: The templates have not yet been built on macOS
 ABOUT:
   - "[[Workflow/templates]]"
 TAGGED:
@@ -12,4 +12,4 @@ TAGGED:
   - "[[Topic/macos]]"
 ---
 
-Checked 2026-12-05 in a cloud session: every template was created, checked, built and its dev shells entered on x86_64-linux; aarch64-darwin and aarch64-linux were only evaluated (nix flake check --no-build --all-systems). .github/workflows/templates.yml builds them on macOS too, on its first run. Fix what it finds, then delete this item. aarch64-linux has no runner here.
+First run of .github/workflows/templates.yml (PR #9, 2026-12-05): Ubuntu passed every template, and the module job passed on both runners. The macOS project job failed before any template, on the Nix daemon restart race (open-ci-daemon-race), now fixed in templates.yml. aarch64-darwin builds of the templates are still unconfirmed, and aarch64-linux has no runner here. Fix what the next run finds, then delete this item.

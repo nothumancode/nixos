@@ -8,25 +8,36 @@ pin them, so every machine gets the same environment.
 ## Rules
 
 - Install nothing outside Nix: no `apt`, `brew`, `pip install`, `npm install -g`,
-  `cargo install`, `go install`, `curl … | sh`, rustup, pyenv, nvm, asdf, mise or
-  `nix profile install`, and no toolchain that a language tool downloads by
-  itself. To add a tool, add it to the dev shell in `flake.nix`.
-- Run commands in the dev shell: `nix develop -c <command>`, or inside
-  `nix develop`. Where direnv is on (`.envrc`), a shell in this directory
-  already has it.
+  `cargo install`, `go install`, `curl … | sh`, rustup, pyenv, nvm, asdf, mise,
+  `nix profile install` or `nix-env -i`, and no toolchain that a language tool
+  downloads by itself. A tool the project needs goes in the dev shell in
+  `flake.nix`.
+- A tool that you need once and the project doesn't (to inspect a file, to
+  convert data) runs from the locked nixpkgs without being added:
+  `nix shell --inputs-from . nixpkgs#<package> -c <command>`. Not `npx`,
+  `bunx`, `uvx` or `pipx`: they download versions that no lock file pins.
+- Run the project's commands in its dev shell: `nix develop -c <command>`. A
+  shell that an agent's tool starts is usually not in it: direnv's hook
+  doesn't run there, and `nix develop` without `-c` waits for input. Leave out
+  the prefix only where `$IN_NIX_SHELL` is set, and not after a change to
+  `flake.nix` or a lock file: an environment that started before the change
+  doesn't have it.
 - A project script (build steps, code generation, a release, a local service)
   is a Nix package, not a loose script that relies on what is on PATH: a
   `pkgs.writeShellApplication` with its tools in `runtimeInputs`, in `packages`
   (so `nix run .#<name>` runs it) and in the dev shell.
 - What must pass is a check: tests, lints, type checks and formatting are
   derivations in `checks`, and `nix flake check` runs them all.
-- `nix fmt` formats the project.
+- `nix fmt` formats the project. Before you call a change done, run `nix fmt`,
+  then `nix flake check`, and fix what fails.
 - Flakes only see files that git tracks. `git add` new files (`git add -N` is
   enough) before `nix build`, `nix develop` or `nix flake check`.
 - Commit `flake.lock` and the language's lock file. `nix flake update` updates
   every input, `nix flake update <input>` one.
-- Keep secrets out of Nix expressions: everything in the Nix store is readable
-  by every user of the machine. Read secrets from the environment at run time.
+- Keep secrets out of Nix expressions and out of git: everything in the Nix
+  store is readable by every user of the machine, and a flake copies every file
+  that git tracks into the store. Read secrets from the environment at run
+  time, for example from a `.env` file, which `.gitignore` keeps out of git.
 
 ## Pure where possible
 
@@ -49,7 +60,10 @@ use that tool, provided through Nix like everything else.
 
 Where a tool comes from, first match wins:
 
-1. nixpkgs (`nix search nixpkgs <name>`).
+1. nixpkgs. `nix search --inputs-from . nixpkgs <name>` searches the nixpkgs
+   that `flake.lock` pins (about a minute the first time);
+   `nix eval --inputs-from . --raw nixpkgs#<attribute>.version` checks one
+   attribute.
 2. The tool's own flake, added as an input, with
    `inputs.nixpkgs.follows = "nixpkgs"` unless it must pin its own nixpkgs.
 3. A derivation of your own in `nix/<name>.nix`, called with
@@ -72,8 +86,8 @@ evaluates.
 Started from the `bun` template of `github:nothumancode/nixos`: a TypeScript
 project on Bun, which Nix builds from `bun.lock` through `bun.nix` (bun2nix).
 Replace the placeholder name `example` (`package.json`'s `name`, the flake's
-`description`), then run `bun install`. Keep this section current: what the
-project is, and how to build, test and run it.
+`description`), then `nix develop -c bun install`. Keep this section current:
+what the project is, and how to build, test and run it.
 
 - Bun comes from nixpkgs, in the dev shell; `flake.lock` pins its version.
   Use Bun for everything: `bun <file>`, `bun test`, `bun run <script>`,
