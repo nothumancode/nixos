@@ -41,6 +41,7 @@
         pkgs.fzf
         pkgs.jq
         pkgs.ripgrep
+        pkgs.wget
         pkgs.yazi # TODO: would benefit from plugins
         pkgs.zip
         pkgs.unzip
