@@ -1,19 +1,26 @@
 # The portable part of the Home Manager config (homeManager.core): shells,
-# git/gh, tmux, Neovim, Claude Code, pi, fnox, dotenvx, relate and command-line
-# tools.
+# git/gh, tmux, Neovim, Claude Code, Codex, pi, fnox, dotenvx, relate and
+# command-line tools.
 # It needs no secrets, background services, particular user, home directory or
 # OS (Linux or macOS), so sandbox images use it on its own. Machines get it
 # through homeManager.machine (./machine.nix).
 #
 # Keep it that way: anything that needs a login, a secret or a service belongs
 # in ./machine.nix instead.
-{ config, ... }:
+{ config, inputs, ... }:
 {
   flake.modules.homeManager.core =
     { pkgs, ... }:
+    let
+      lazy = import ./_lazy.nix {
+        inherit pkgs;
+        inherit (inputs) nixpkgs;
+      };
+    in
     {
       imports = with config.flake.modules.homeManager; [
         claude
+        codex
         direnv
         dotenvx
         fnox
@@ -37,7 +44,14 @@
         pkgs.yazi # TODO: would benefit from plugins
         pkgs.zip
         pkgs.unzip
+        # Installed on first use (./_lazy.nix): its closure is ~700 MB. No
+        # `mise activate` hook, which would run it at every prompt: use
+        # `mise exec`/`mise run`, or activate it by hand where wanted.
+        (lazy "mise")
       ];
+      # Its version comes from nixpkgs, so its "new version available" warning
+      # has nothing to act on.
+      home.sessionVariables.MISE_DISABLE_UPDATE_WARNING = "1";
 
       programs.home-manager.enable = true;
 

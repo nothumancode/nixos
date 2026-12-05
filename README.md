@@ -30,7 +30,7 @@ modules/docker.nix      Docker Engine on NixOS
 modules/1password.nix   the 1Password CLI, op: Windows' op.exe on WSL, nixpkgs' elsewhere
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`), system and Home Manager
 modules/binary-caches/  the binary caches every machine pulls from; see Binary caches below
-modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, pi, wit, fnox, dotenvx, relate, CLI tools
+modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, Codex, pi, wit, fnox, dotenvx, relate, CLI tools
 modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, Doppler CLI, cache-push, gcloud, Rex, cns
 modules/home/standalone.nix   homeManager.standalone, only for Linux without NixOS
 modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
@@ -141,9 +141,11 @@ Code.
 ## Sandboxes
 
 `hosts/sandbox` builds an image for Modal and Vercel sandboxes: the portable
-core (bash and zsh, Neovim, tmux, Claude Code, pi, gh, fnox, Nix) for root, with
+core (bash and zsh, Neovim, tmux, Claude Code, Codex, pi, gh, fnox, Nix) for root, with
 Home Manager's files already linked, so a sandbox starts with nothing to
-install or activate. CI publishes it on every push to main
+install or activate. Big, seldom-used tools such as mise are lazy instead
+(`modules/home/_lazy.nix`): the image has a small command that fetches the
+program from the binary caches on first use. CI publishes the image on every push to main
 (`.github/workflows/sandbox-image.yml`), tagged with the commit and `latest`.
 Pin the commit tag for reproducible sandboxes.
 

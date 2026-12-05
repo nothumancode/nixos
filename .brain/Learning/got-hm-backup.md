@@ -1,6 +1,6 @@
 ---
 type: Learning
-confirmed: 2026-12-02
+confirmed: 2026-12-04
 kind: Gotcha
 name: got-hm-backup
 status: current
