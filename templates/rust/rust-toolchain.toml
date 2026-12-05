@@ -1,0 +1,8 @@
+# The Rust toolchain. Nix reads this file (rust-overlay in flake.nix), and so
+# do cargo and editors. "stable" is the latest stable release in the locked
+# rust-overlay (`nix flake update rust-overlay` moves it); a version such as
+# "1.92.0" pins one.
+[toolchain]
+channel = "stable"
+profile = "minimal"
+components = ["clippy", "rust-analyzer", "rust-src", "rustfmt"]

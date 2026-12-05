@@ -1,0 +1,16 @@
+# bun install's output (the dev shell runs it)
+node_modules/
+# bun build's output
+out/
+dist/
+*.tgz
+coverage/
+*.tsbuildinfo
+.env
+.env.*.local
+.env.local
+# direnv's cache of the dev shell (.envrc)
+.direnv/
+# nix build's output links
+result
+result-*

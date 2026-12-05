@@ -1,0 +1,7 @@
+# direnv's cache of the dev shell (.envrc)
+.direnv/
+# nix build's output links
+result
+result-*
+# A local service's data (AGENTS.md)
+.data/

@@ -34,12 +34,13 @@ modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/g
 modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, Doppler CLI, cache-push, gcloud, Rex, cns
 modules/home/standalone.nix   homeManager.standalone, only for Linux without NixOS
 modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
-modules/flake/          the flake's systems, formatter and checks
+modules/flake/          the flake's systems, formatter, checks and templates
+templates/              flake templates for new projects and new features; see Templates below
 pkgs/                   packages nixpkgs lacks or lags on (fnox, relate: upstream's release binaries; dotenvx: upstream's, built with our features and mirrored to a release here; mcpfs: built from source), each also `nix run .#<name>` and updated by its `update.sh`
 fnox.toml               global fnox config and encrypted secrets; see Secrets below
 .agents/skills/         instructions for coding agents (also linked from .claude/skills/)
 .brain/                 what agents learned that the code doesn't show: a Relate knowledge graph as markdown notes; see AGENTS.md
-.github/workflows/      CI: builds every configuration and pushes it to the binary cache
+.github/workflows/      CI: builds every configuration and pushes it to the binary cache, tests the templates
 ```
 
 The Home Manager modules are also outputs of the flake, so another flake can
@@ -118,7 +119,7 @@ with `-c`. For example: `TOKEN="$(dg TOKEN -c dev)" my-command`.
 ## Binary caches
 
 Every machine pulls from the caches in `modules/binary-caches/_caches.nix`: numtide's
-(Claude Code and pi) and our own public Cachix cache,
+(Claude Code and pi), nixpkgs-python's (CPython for the uv template) and our own public Cachix cache,
 [nixos-rodat.cachix.org](https://nixos-rodat.cachix.org). NixOS hosts and Macs
 get them from the config. Other distros need them in `/etc/nix/nix.conf`, which
 `machine-setup` handles. Add new caches to that file only, and don't use
@@ -137,6 +138,41 @@ aarch64-darwin), skips any already in the cache, and pushes the rest. It needs t
 repository secret `CACHIX_AUTH_TOKEN`. The cache is public: anyone with a
 store path's hash can download it, including generated config files and Claude
 Code.
+
+## Templates
+
+`templates/` holds starting points for new flakes. Each comes with a dev shell,
+`nix fmt` and `nix flake check`, so people and agents start from the same
+setup:
+
+```sh
+nix flake init -t github:nothumancode/nixos#<name>       # into the current directory
+nix flake new <dir> -t github:nothumancode/nixos#<name>  # into a new one
+```
+
+| Name | For |
+| --- | --- |
+| `generic` (the default) | anything: plain nixpkgs, empty outputs, no flake-parts |
+| `dev-env` | a dev shell for a project whose own tools build it, with its commands as Nix packages |
+| `module` | a new feature of this flake (or another dendritic one): NixOS, nix-darwin and optional Home Manager parts in one file |
+| `uv` | Python with uv, on the CPython version in `.python-version` from [nixpkgs-python](https://github.com/cachix/nixpkgs-python), built by uv2nix |
+| `bun` | TypeScript on Bun, built by bun2nix |
+| `rust` | Rust with the toolchain in `rust-toolchain.toml` (rust-overlay), built by crane |
+
+Every template but `module` has an `AGENTS.md` (`CLAUDE.md` links to it). It
+tells coding agents to get every tool, toolchain and script through Nix, pure
+where they can. Agents choose the tools, and pure or impure, without asking
+the user. The part before "This project" is the same in each, and the check
+`templates-agents-md` fails if they drift apart. The uv template needs
+nixpkgs-python's binary cache, which machines on this config already use;
+elsewhere, its `flake.nix` says what to add to `nix.conf`.
+
+For `module`, copy `example.nix` under `modules/` with the feature's name
+instead of using `nix flake init`, which would put it at the top of the repo.
+`.github/workflows/templates.yml` creates a project from every template, runs
+`nix flake check` and each dev shell on Ubuntu and macOS, and evaluates every
+host with the module template enabled. It runs when the templates change and
+weekly, because a new project locks the latest inputs.
 
 ## Sandboxes
 

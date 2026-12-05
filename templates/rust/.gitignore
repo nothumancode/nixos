@@ -1,0 +1,7 @@
+# cargo's build directory
+/target/
+# direnv's cache of the dev shell (.envrc)
+.direnv/
+# nix build's output links
+result
+result-*

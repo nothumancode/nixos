@@ -1,0 +1,12 @@
+# The impure dev shell's virtualenv (nix develop .#impure)
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+# uv build's output
+dist/
+# direnv's cache of the dev shell (.envrc)
+.direnv/
+# nix build's output links
+result
+result-*

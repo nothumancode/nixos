@@ -197,8 +197,9 @@ nix shell nixpkgs#gh nixpkgs#git -c gh repo clone nothumancode/nixos ~/nixos
 
 ### binary-caches
 Every machine pulls from the caches in `modules/binary-caches/_caches.nix`, the only
-list of them: numtide's (Claude Code and pi) and our own nixos-rodat (whatever
-`cache-push` uploaded from any machine). Without them a switch rebuilds what was
+list of them: numtide's (Claude Code and pi), nixpkgs-python's (CPython for
+projects from the uv template) and our own nixos-rodat (whatever `cache-push`
+uploaded from any machine). Without them a switch rebuilds what was
 already built.
 
 - **NixOS and Macs**: `modules/binary-caches` adds them, so the first switch or a

@@ -6,6 +6,12 @@
   # Prebuilt Claude Code and pi (the llm-agents input).
   "https://cache.numtide.com" = "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=";
 
+  # Every CPython release, prebuilt: projects from the uv template
+  # (templates/uv) take their Python from github:cachix/nixpkgs-python, and
+  # without this cache Nix compiles it.
+  "https://nixpkgs-python.cachix.org" =
+    "nixpkgs-python.cachix.org-1:hxjI7pFxTyuTHn2NkvWCrAUcNZLNS3ZAvfYNuYifcEU=";
+
   # Ours: everything `cache-push` uploads from these machines
   # (modules/home/cachix.nix).
   "https://nixos-rodat.cachix.org" =
