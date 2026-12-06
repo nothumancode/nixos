@@ -26,8 +26,10 @@
 # - SSL_CERT_FILE, if unset, names the system CA bundle: Obscura otherwise
 #   trusts only its own roots, and fails every HTTPS page behind Zscaler.
 #
-# Home Manager adds the agent skill (upstream's discovery stub plus what
-# differs here, `notes` below) for Claude Code, Codex and pi.
+# The agent skill is upstream's discovery stub plus what differs here (`notes`
+# below). Home Manager installs it with
+# `programs.agent-browser.enableSkillsIntegration` (off by default; on in
+# homeManager.core).
 { inputs, ... }:
 let
   # Defaults for variables left unset, and what the skill tells agents of each.
@@ -177,8 +179,9 @@ in
   # `nix run .#agent-browser -- <args>` here, `nix run
   # github:nothumancode/nixos#agent-browser` anywhere. It keeps its state
   # where an install would (~/.agent-browser; installed engines in
-  # ~/.local/state/lazy). Home Manager installs the skill; elsewhere, `nix
-  # build .#agent-browser.skill` builds it for an agent's skills directory.
+  # ~/.local/state/lazy). Home Manager installs the skill (below); elsewhere,
+  # `nix build .#agent-browser.skill` builds it for an agent's skills
+  # directory.
   #
   # Obscura is a package too: CI pushes it to our cache, where the wrapper's
   # first run fetches it from (./_lazy.nix).
@@ -203,15 +206,31 @@ in
     }:
     let
       inherit (packagesFor pkgs) package skill;
-      pi = config.programs.pi-coding-agent;
+      cfg = config.programs.agent-browser;
     in
     {
-      home.packages = [ package ];
+      options.programs.agent-browser.enableSkillsIntegration = lib.mkEnableOption ''
+        agent-browser's skill for agents: in ~/.agents/skills, the shared
+        Agent Skills directory (pi, Codex), and ~/.claude/skills (Claude
+        Code), whether or not Home Manager configures those agents'';
 
-      # Like relate's (./relate.nix): each agent takes it only while its
-      # programs.<agent>.enable is on.
-      programs.claude-code.skills.agent-browser = skill;
-      programs.codex.skills.agent-browser = skill;
-      home.file."${pi.configDir}/skills/agent-browser" = lib.mkIf pi.enable { source = skill; };
+      config = {
+        home.packages = [ package ];
+
+        # Only these two: pi and Codex also read their own skills directories,
+        # and a second copy there would collide with this one. Real
+        # directories of linked files, as Home Manager's claude-code module
+        # installs a skill.
+        home.file = lib.mkIf cfg.enableSkillsIntegration {
+          ".agents/skills/agent-browser" = {
+            source = skill;
+            recursive = true;
+          };
+          ".claude/skills/agent-browser" = {
+            source = skill;
+            recursive = true;
+          };
+        };
+      };
     };
 }

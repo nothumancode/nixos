@@ -5,7 +5,7 @@ classes:
 feature: agent-browser
 name: modules/home/agent-browser.nix
 run: nix run .#agent-browser
-status: uncommitted (2026-12-06)
+status: committed
 CONFIGURES:
   - "[[Tool/agent-browser]]"
   - "[[Tool/obscura]]"

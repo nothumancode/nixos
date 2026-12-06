@@ -3,7 +3,7 @@ type: Package
 name: obscura
 path: pkgs/obscura
 source: upstream release binaries (-stealth archives)
-status: uncommitted (2026-12-06)
+status: committed
 update: pkgs/obscura/update.sh
 PROVIDES:
   - "[[Tool/obscura]]"

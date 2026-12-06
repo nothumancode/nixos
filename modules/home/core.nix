@@ -35,6 +35,9 @@
         wit
       ];
 
+      # Its skill, for Claude Code, Codex and pi (./agent-browser.nix).
+      programs.agent-browser.enableSkillsIntegration = true;
+
       home.packages = [
         pkgs.bat
         pkgs.eza
