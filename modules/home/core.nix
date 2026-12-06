@@ -41,6 +41,10 @@
         pkgs.fzf
         pkgs.jq
         pkgs.ripgrep
+        # Neovim already carries these two, so here they cost nothing.
+        pkgs.python3
+        pkgs.uv
+        pkgs.wget
         pkgs.yazi # TODO: would benefit from plugins
         pkgs.zip
         pkgs.unzip
@@ -48,6 +52,7 @@
         # `mise activate` hook, which would run it at every prompt: use
         # `mise exec`/`mise run`, or activate it by hand where wanted.
         (lazy "mise")
+        (lazy "bun") # ~140 MB, and seldom used
       ];
       # Its version comes from nixpkgs, so its "new version available" warning
       # has nothing to act on.
