@@ -1,0 +1,185 @@
+# Tests the flake templates (templates/, modules/flake/templates.nix) the way
+# people use them, on Ubuntu (x86_64-linux) and macOS (aarch64-darwin):
+#
+# - Every project template: `nix flake new` into an empty directory, then
+#   `nix flake check` (build, tests, lints, formatting) and every dev shell.
+# - The module template: copied into this flake as modules/example.nix, then
+#   every NixOS host or Mac evaluates with it enabled, Home Manager part
+#   included.
+#
+# The templates ship no flake.lock, so a new project locks the latest inputs.
+# The weekly run catches an upstream change that breaks a fresh project before
+# someone starts one. Nothing is pushed to a cache: these are throwaway
+# projects.
+name: Templates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - templates/**
+      - modules/flake/templates.nix
+      - modules/binary-caches/_caches.nix
+      - .github/workflows/templates.yml
+  pull_request:
+    paths:
+      - templates/**
+      - modules/flake/templates.nix
+      - modules/binary-caches/_caches.nix
+      - .github/workflows/templates.yml
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  projects:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      # The caches every machine pulls from, from their only list. The uv
+      # template's Python comes from nixpkgs-python's.
+      - name: Use the binary caches
+        run: |
+          # shellcheck disable=SC2016 # ${...} is Nix interpolation
+          nix eval --raw -f modules/binary-caches/_caches.nix \
+            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
+            | sudo tee -a /etc/nix/nix.conf
+          if [[ $RUNNER_OS == macOS ]]; then
+            sudo launchctl kickstart -k system/org.nixos.nix-daemon
+          else
+            sudo systemctl restart nix-daemon
+          fi
+          # launchctl returns before the daemon listens again, and a nix
+          # command without it fails on the store's lock.
+          for _ in $(seq 30); do
+            nix store info >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo "::error::The Nix daemon did not come back after its restart."
+          exit 1
+
+      - name: Check every project template
+        run: |
+          set -euo pipefail
+          repo=$PWD
+          system=$(nix eval --impure --raw --expr builtins.currentSystem)
+          # `default` is another name for `generic`; `module` is no project.
+          names=$(nix eval --json .#templates --apply builtins.attrNames \
+            | jq -r '.[] | select(. != "default" and . != "module")')
+
+          for name in $names; do
+            echo "::group::$name"
+            dir=$RUNNER_TEMP/$name
+            nix flake new -t "$repo#$name" "$dir"
+            cd "$dir"
+            # Flakes only see files git tracks.
+            git init -q
+            git add -A
+            nix flake check --print-build-logs
+            # shellcheck disable=SC2016 # ${...} is Nix interpolation
+            shells=$(nix eval --json .#devShells --apply "s: builtins.attrNames (s.\${\"$system\"} or { })" | jq -r '.[]')
+            for shell in $shells; do
+              nix develop ".#$shell" --command true
+            done
+            cd "$repo"
+            echo "::endgroup::"
+          done
+
+  module:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            configurations: nixosConfigurations
+          - runner: macos-latest
+            configurations: darwinConfigurations
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+
+      - name: Use the binary caches
+        run: |
+          # shellcheck disable=SC2016 # ${...} is Nix interpolation
+          nix eval --raw -f modules/binary-caches/_caches.nix \
+            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
+            | sudo tee -a /etc/nix/nix.conf
+          if [[ $RUNNER_OS == macOS ]]; then
+            sudo launchctl kickstart -k system/org.nixos.nix-daemon
+          else
+            sudo systemctl restart nix-daemon
+          fi
+          # launchctl returns before the daemon listens again, and a nix
+          # command without it fails on the store's lock.
+          for _ in $(seq 30); do
+            nix store info >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          echo "::error::The Nix daemon did not come back after its restart."
+          exit 1
+
+      # As a person adds a feature: the file under modules/, `git add -N`, and
+      # the HM part listed by a profile (here added to every user directly).
+      # Each host must still evaluate, with hello installed system-wide and
+      # for every Home Manager user.
+      - name: Evaluate every host with the module template
+        env:
+          CONFIGURATIONS: ${{ matrix.configurations }}
+        run: |
+          set -euo pipefail
+          cp templates/module/example.nix modules/example.nix
+          git add -N modules/example.nix
+          system=$(nix eval --impure --raw --expr builtins.currentSystem)
+          nix eval --raw ".#packages.$system.example.name"
+          echo
+
+          for host in $(nix eval --json ".#$CONFIGURATIONS" --apply builtins.attrNames | jq -r '.[]'); do
+            echo "::group::$host"
+            # shellcheck disable=SC2016 # ${...} is Nix interpolation
+            HOST=$host nix eval --impure --raw --expr '
+              let
+                f = builtins.getFlake (toString ./.);
+                sys = f.${builtins.getEnv "CONFIGURATIONS"}.${builtins.getEnv "HOST"}.extendModules {
+                  modules = [
+                    (
+                      { lib, options, ... }:
+                      {
+                        # Under config: the names of this module must not
+                        # depend on options.
+                        config = lib.mkMerge [
+                          { example.enable = true; }
+                          (lib.optionalAttrs (options ? home-manager) {
+                            home-manager.sharedModules = [ f.modules.homeManager.example ];
+                          })
+                        ];
+                      }
+                    )
+                  ];
+                };
+                has = l: builtins.any (p: (p.pname or "") == "hello") l;
+                users = builtins.attrValues (sys.config.home-manager.users or { });
+              in
+              assert has sys.config.environment.systemPackages;
+              assert builtins.all (u: has u.home.packages) users;
+              "${sys.config.system.build.toplevel.drvPath} (${toString (builtins.length users)} Home Manager users)\n"
+            '
+            echo "::endgroup::"
+          done

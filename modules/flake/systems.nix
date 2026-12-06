@@ -25,6 +25,11 @@
         config.allowUnfree = true;
       };
 
-      formatter = pkgs.nixfmt;
+      # nixfmt over every .nix file git tracks. bun.nix is generated: bun2nix
+      # rewrites it on every `bun install`, without the final newline nixfmt
+      # adds.
+      formatter = pkgs.nixfmt-tree.override {
+        settings.global.excludes = [ "templates/bun/bun.nix" ];
+      };
     };
 }

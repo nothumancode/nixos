@@ -17,7 +17,8 @@ here.
   from the file's own `{ inputs, ... }:`, never from `specialArgs`. A new Home
   Manager feature only takes effect once a profile (`core` or `machine`) lists
   it. Every module is also a flake output, so other flakes can import it with no
-  extra work.
+  extra work. `templates/module/example.nix` is a starting point: copy it under
+  `modules/` with the feature's name.
 - Where a feature's program comes from, first match wins: its flake's Home
   Manager module (add the input, with `inputs.nixpkgs.follows = "nixpkgs"`
   unless it must pin its own; `modules/home/wit.nix`); a package from its flake
@@ -64,6 +65,11 @@ here.
   `hosts/sandbox`, and test with `nix build .#sandbox-image && ./result | docker load`.
 - `modules/binary-caches/_caches.nix` is the only list of binary caches. Add or change
   caches there and nowhere else, and don't run `cachix use`. CI reads it too.
+- `templates/` holds the flake templates (README.md, Templates); each project
+  template's `AGENTS.md` must keep its shared part identical to the others'
+  (check `templates-agents-md`). Test a change with
+  `nix flake new /tmp/x -t .#<name>`, then `git init`, `git add -A` and
+  `nix flake check` there.
 - Skills in `.agents/skills/` (also linked from `.claude/skills/`):
   `machine-setup` sets up, checks or repairs a machine; `knowledge` reads and
   records the knowledge graph.

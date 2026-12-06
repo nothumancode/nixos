@@ -1,0 +1,11 @@
+# direnv's cache of the dev shell (.envrc)
+.direnv/
+# nix build's output links
+result
+result-*
+# A local service's data (AGENTS.md)
+.data/
+# Local secrets and settings (AGENTS.md): never in git, so never in the store
+.env
+.env.*
+!.env.example
