@@ -1,0 +1,17 @@
+{
+  "version": "0.2.8",
+  "platforms": {
+    "x86_64-linux": {
+      "asset": "obscura-x86_64-linux-stealth.tar.gz",
+      "hash": "sha256-0COCEtpvaVGSiCbJkgcdDPd/b9b3BhiZdYeZ270lwkU="
+    },
+    "aarch64-linux": {
+      "asset": "obscura-aarch64-linux-stealth.tar.gz",
+      "hash": "sha256-Zn16ESJ6t0Ct4MyIWcsABb/XULDFhiEr7T+5vKdRiZE="
+    },
+    "aarch64-darwin": {
+      "asset": "obscura-aarch64-macos-stealth.tar.gz",
+      "hash": "sha256-TKQO97+arDskZGvBD04n35Qr8mmi55GOjs8+ychO1ks="
+    }
+  }
+}

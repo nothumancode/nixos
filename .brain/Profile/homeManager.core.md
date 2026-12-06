@@ -4,6 +4,7 @@ class: homeManager
 name: homeManager.core
 path: modules/home/core.nix
 INCLUDES:
+  - "[[Module/modules/home/agent-browser.nix]]"
   - "[[Module/modules/home/claude.nix]]"
   - "[[Module/modules/home/direnv.nix]]"
   - "[[Module/modules/home/dotenvx.nix]]"
