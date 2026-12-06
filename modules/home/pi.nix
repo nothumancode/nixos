@@ -102,6 +102,7 @@ in
       # RADIUS_API_KEY (sandboxes). With neither, pi asks to sign in; nothing here
       # needs the variable at activation.
       mcpJson = builtins.toJSON {
+        "$schema" = "https://pi.dev/schemas/mcp.schema.json";
         mcpServers = {
           radius = {
             url = "https://radius.pi.dev/mcp";
@@ -110,6 +111,49 @@ in
               provider = "radius";
             };
           };
+        };
+      };
+
+      openTuiJson = (pkgs.formats.json { }).generate "open-tui.json" {
+        enabled = true;
+        header = true;
+        inlineFooter = false;
+        copyButtons = true;
+        settingsLanguage = "en";
+        cursorStyle = "block";
+        icons.mode = "unicode";
+        footerSegments = {
+          cwd = true;
+          hostname = false;
+          sessionName = false;
+          gitBranch = true;
+          gitStatus = true;
+          gitCommit = false;
+          runtime = true;
+          context = true;
+          contextBar = true;
+          tokens = true;
+          cost = true;
+          liveTps = true;
+          extensionSegments = true;
+          extensionStatuses = true;
+          capitalizeProviderName = true;
+          nerdIconSpacing = false;
+        };
+        telemetry = {
+          enabled = false;
+          tps = true;
+          ttft = true;
+          duration = true;
+          tokens = true;
+          stalls = true;
+          cost = true;
+        };
+        thinkingPeek.lines = 1;
+        toolView = {
+          mode = "compact";
+          extensionTools = true;
+          exclude = [ ];
         };
       };
     in
@@ -174,5 +218,6 @@ in
       };
 
       home.file.".pi/agent/mcp.json".text = mcpJson;
+      home.file.".pi/agent/open-tui.json".source = openTuiJson;
     };
 }

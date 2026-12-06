@@ -53,6 +53,7 @@
         # `mise exec`/`mise run`, or activate it by hand where wanted.
         (lazy "mise")
         (lazy "bun") # ~140 MB, and seldom used
+        (lazy "devenv")
       ];
       # Its version comes from nixpkgs, so its "new version available" warning
       # has nothing to act on.
