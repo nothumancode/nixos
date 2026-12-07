@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-06
 kind: Gotcha
 name: got-obscura-tls-roots
-status: current
+status: superseded
 title: Obscura trusts only its own CA roots unless SSL_CERT_FILE names a bundle, so it fails behind Zscaler
 ABOUT:
   - "[[Module/modules/home/agent-browser.nix]]"

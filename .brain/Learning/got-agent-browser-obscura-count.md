@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-06
 kind: Gotcha
 name: got-agent-browser-obscura-count
-status: current
+status: superseded
 title: agent-browser's `get count` always says 0 with Obscura; count with eval
 ABOUT:
   - "[[Module/modules/home/agent-browser.nix]]"

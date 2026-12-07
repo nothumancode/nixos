@@ -2,8 +2,8 @@
 type: Tool
 kind: browser
 name: obscura
-source: pkgs/obscura (upstream release binaries), installed on first use
+status: removed
 title: Obscura
 ---
 
-Headless browser in Rust with V8 that speaks CDP; agent-browser default engine here.
+Headless browser formerly packaged here as the default engine for agent-browser.

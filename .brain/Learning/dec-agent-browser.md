@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-06
 kind: Decision
 name: dec-agent-browser
-status: current
+status: superseded
 title: agent-browser is in homeManager.core with Obscura (pkgs/obscura, upstream's release) as default engine; engines lazy; private network stays blocked
 ABOUT:
   - "[[Module/modules/home/agent-browser.nix]]"

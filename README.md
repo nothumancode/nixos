@@ -30,13 +30,13 @@ modules/docker.nix      Docker Engine on NixOS
 modules/1password.nix   the 1Password CLI, op: Windows' op.exe on WSL, nixpkgs' elsewhere
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`), system and Home Manager
 modules/binary-caches/  the binary caches every machine pulls from; see Binary caches below
-modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, Codex, pi, agent-browser, wit, fnox, dotenvx, relate, CLI tools
+modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, Codex, pi, wit, fnox, dotenvx, relate, CLI tools
 modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, Doppler CLI, cache-push, gcloud, Rex, cns
 modules/home/standalone.nix   homeManager.standalone, only for Linux without NixOS
 modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
 modules/flake/          the flake's systems, formatter, checks and templates
 templates/              flake templates for new projects and new features; see Templates below
-pkgs/                   packages nixpkgs lacks or lags on (fnox, relate, obscura: upstream's release binaries; dotenvx: upstream's, built with our features and mirrored to a release here; mcpfs: built from source), each also `nix run .#<name>` and updated by its `update.sh`
+pkgs/                   packages nixpkgs lacks or lags on (fnox, relate: upstream's release binaries; dotenvx: upstream's, built with our features and mirrored to a release here; mcpfs: built from source), each also `nix run .#<name>` and updated by its `update.sh`
 fnox.toml               global fnox config and encrypted secrets; see Secrets below
 .agents/skills/         instructions for coding agents (also linked from .claude/skills/)
 .brain/                 what agents learned that the code doesn't show: a Relate knowledge graph as markdown notes; see AGENTS.md
@@ -48,11 +48,10 @@ use one on its own: `imports = [ inputs.nixos.modules.homeManager.tmux ];`.
 Most work anywhere. `machine` and the modules in it need this repo's secrets and
 logins. Import each module once, because `core` already includes its features.
 
-Claude Code, Codex, pi, agent-browser, Neovim and tmux also run with this config without installing
+Claude Code, Codex, pi, Neovim and tmux also run with this config without installing
 anything, here or on any machine with Nix:
 
 ```sh
-nix run .#agent-browser -- <args>   # elsewhere: nix run github:nothumancode/nixos#agent-browser -- <args>
 nix run .#claude -- <args>    # elsewhere: nix run github:nothumancode/nixos#claude -- <args>
 nix run .#codex -- <args>     # elsewhere: nix run github:nothumancode/nixos#codex -- <args>
 nix run .#pi -- <args>        # elsewhere: nix run github:nothumancode/nixos#pi -- <args>
@@ -65,9 +64,7 @@ They leave your own config alone. Claude Code and pi keep their directories in
 again there (`/login`, or the providers' API keys). Codex likewise keeps its login
 and sessions in `~/.local/state/nix-run/codex`, separate from `~/.codex`. Neovim skips
 `~/.config/nvim`. tmux runs its own server (`tmux -L nix-run`) and saves
-sessions in `~/.local/state/nix-run/tmux`. agent-browser drives Obscura, a light
-headless browser, by default and Chrome with `AGENT_BROWSER_ENGINE=chrome`, and
-installs each on first use (`modules/home/agent-browser.nix`). `modules/flake/home-packages.nix`
+sessions in `~/.local/state/nix-run/tmux`. `modules/flake/home-packages.nix`
 turns a Home Manager module into such a package, says which modules have none
 and why, and CI caches each one.
 
@@ -198,7 +195,7 @@ weekly, because a new project locks the latest inputs.
 `hosts/sandbox` builds an image for Modal and Vercel sandboxes: the portable
 core (bash and zsh, Neovim, tmux, Claude Code, Codex, pi, gh, fnox, Nix) for root, with
 Home Manager's files already linked, so a sandbox starts with nothing to
-install or activate. Big, seldom-used tools such as mise are lazy instead
+install or activate. Bun and devenv are installed lazily
 (`modules/home/_lazy.nix`): the image has a small command that fetches the
 program from the binary caches on first use. CI publishes the image on every push to main
 (`.github/workflows/sandbox-image.yml`), tagged with the commit and `latest`.

@@ -2,8 +2,8 @@
 type: Tool
 kind: cli
 name: agent-browser
-source: numtide llm-agents (binary taken out of its Chromium wrapper)
+status: removed
 title: agent-browser
 ---
 
-Vercel browser automation CLI for AI agents (snapshots with @e refs, click, fill, screenshots, sessions). Installed by homeManager.core with Obscura as its default engine.
+Browser automation CLI formerly integrated with Home Manager and distributed as a flake package.

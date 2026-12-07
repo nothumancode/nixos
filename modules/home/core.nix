@@ -1,5 +1,5 @@
 # The portable part of the Home Manager config (homeManager.core): shells,
-# git/gh, tmux, Neovim, Claude Code, Codex, pi, agent-browser, fnox, dotenvx,
+# git/gh, tmux, Neovim, Claude Code, Codex, pi, fnox, dotenvx,
 # relate and command-line tools.
 # It needs no secrets, background services, particular user, home directory or
 # OS (Linux or macOS), so sandbox images use it on its own. Machines get it
@@ -19,7 +19,6 @@
     in
     {
       imports = with config.flake.modules.homeManager; [
-        agent-browser # browser automation for agents, on Obscura
         claude
         codex
         direnv
@@ -35,9 +34,6 @@
         wit
       ];
 
-      # Its skill, for Claude Code, Codex and pi (./agent-browser.nix).
-      programs.agent-browser.enableSkillsIntegration = true;
-
       home.packages = [
         pkgs.bat
         pkgs.eza
@@ -52,16 +48,9 @@
         pkgs.yazi # TODO: would benefit from plugins
         pkgs.zip
         pkgs.unzip
-        # Installed on first use (./_lazy.nix): its closure is ~700 MB. No
-        # `mise activate` hook, which would run it at every prompt: use
-        # `mise exec`/`mise run`, or activate it by hand where wanted.
-        (lazy "mise")
         (lazy "bun") # ~140 MB, and seldom used
         (lazy "devenv")
       ];
-      # Its version comes from nixpkgs, so its "new version available" warning
-      # has nothing to act on.
-      home.sessionVariables.MISE_DISABLE_UPDATE_WARNING = "1";
 
       programs.home-manager.enable = true;
 

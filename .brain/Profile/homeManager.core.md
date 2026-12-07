@@ -4,7 +4,6 @@ class: homeManager
 name: homeManager.core
 path: modules/home/core.nix
 INCLUDES:
-  - "[[Module/modules/home/agent-browser.nix]]"
   - "[[Module/modules/home/claude.nix]]"
   - "[[Module/modules/home/direnv.nix]]"
   - "[[Module/modules/home/dotenvx.nix]]"
@@ -19,4 +18,4 @@ INCLUDES:
   - "[[Module/modules/home/wit.nix]]"
 ---
 
-Portable Home Manager part: bash+zsh, git/gh, Neovim, tmux, Claude Code, pi, fnox, wit, npm, MCP servers, CLI tools (bat eza fd fzf jq ripgrep yazi zip; mise lazily, on first use). No secrets, services, user or OS assumptions; sandboxes use it alone.
+Portable Home Manager part: bash+zsh, git/gh, Neovim, tmux, Claude Code, pi, fnox, wit, npm, MCP servers, CLI tools (bat eza fd fzf jq ripgrep yazi zip; bun and devenv lazily, on first use). No secrets, services, user or OS assumptions; sandboxes use it alone.
