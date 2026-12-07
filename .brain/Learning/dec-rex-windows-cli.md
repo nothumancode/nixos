@@ -1,6 +1,6 @@
 ---
 type: Learning
-confirmed: 2026-12-02
+confirmed: 2026-12-07
 kind: Decision
 name: dec-rex-windows-cli
 status: current
@@ -16,4 +16,4 @@ TAGGED:
   - "[[Topic/wsl]]"
 ---
 
-programs.rex.windowsCli is null by default and set only in hosts/wsl; Linux and macOS get native Rex. Completions are generated either way.
+Only the NixOS-WSL host uses the Windows Rex app's CLI. It must address Windows panes, while the separate native Linux Rex server must stay available to the cns forward. The Windows rex.exe accepts CLI commands from WSL; whoami reports a named pipe rather than the distro's Unix socket.

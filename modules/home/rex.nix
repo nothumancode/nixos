@@ -1,6 +1,5 @@
-# Rex, the terminal multiplexer: the native Rex from the rex flake, on Linux
-# (WSL included) and macOS. A host that runs its own Rex server turns on
-# services.rex, as hosts/wsl does.
+# Rex uses the native package except where the host selects a Windows CLI.
+# The optional Linux server is independent of that choice.
 #
 # Claude Code also gets Rex's skill and SessionStart hook. They're what
 # `rex skill setup` installs, but settings.json here is managed by Home
@@ -9,8 +8,14 @@
 { inputs, ... }:
 {
   flake.modules.homeManager.rex =
-    { pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
+      cfg = config.programs.rex;
       nativeRex = inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex;
 
       rex = pkgs.symlinkJoin {
@@ -32,11 +37,32 @@
     {
       imports = [ inputs.rex.homeManagerModules.default ];
 
+      options.programs.rex.windowsCli = lib.mkOption {
+        type = lib.types.nullOr lib.types.str;
+        default = null;
+        description = "WSL path to the Windows Rex executable to use instead of the native client.";
+      };
+
       config = {
         programs.rex = {
           enable = true;
-          package = rex;
+          package =
+            if cfg.windowsCli == null then
+              rex
+            else
+              pkgs.symlinkJoin {
+                name = "rex-wsl";
+                paths = [
+                  (pkgs.writeShellScriptBin "rex" ''exec ${lib.escapeShellArg cfg.windowsCli} "$@"'')
+                  (pkgs.writeShellScriptBin "rex-open" ''exec ${lib.escapeShellArg cfg.windowsCli} open "$@"'')
+                  rex # Keep the completions, terminfo and SSH guard.
+                ];
+                meta.mainProgram = "rex";
+              };
         };
+
+        # Upstream runs programs.rex.package by default, even for the server.
+        services.rex.package = lib.mkIf (cfg.windowsCli != null) rex;
 
         # Let Rex add its TERM fallback without changing other SSH defaults.
         programs.ssh = {
@@ -68,7 +94,7 @@
               hooks = [
                 {
                   type = "command";
-                  command = "${rex}/bin/rex";
+                  command = "${cfg.package}/bin/rex";
                   args = [
                     "__internal"
                     "session-start"

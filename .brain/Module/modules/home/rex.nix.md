@@ -9,4 +9,4 @@ CONFIGURES:
   - "[[Tool/rex]]"
 ---
 
-Rex terminal CLI. programs.rex.windowsCli (set only on WSL) routes rex/rex-open to the Windows rex.com via interop; native Rex elsewhere. Installs Rex's Claude Code skill and SessionStart hook.
+Rex terminal CLI, completions, Claude skill and SessionStart hook. The WSL host selects its Windows rex.exe for rex and rex-open, independently of its native Linux service.

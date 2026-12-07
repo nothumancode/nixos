@@ -16,4 +16,4 @@ TAGGED:
   - "[[Topic/wsl]]"
 ---
 
-Don't run `rex skill setup` from WSL (it writes the Windows-side ~/.claude, and settings.json here is a read-only HM link); rex.nix installs the skill and SessionStart hook. The rex wrapper hard-codes the Windows rex.com path and breaks if Rex moves. Fonts in NixOS only reach WSLg apps; Rex has a built-in Nerd Font symbol fallback. REX_BLOCK reaches WSL via WSLENV.
+Don't run `rex skill setup` from WSL (it writes the Windows-side ~/.claude, and settings.json here is a read-only HM link); rex.nix installs the skill and SessionStart hook. The rex wrapper hard-codes the Windows rex.exe path and breaks if Rex moves. Fonts in NixOS only reach WSLg apps; Rex has a built-in Nerd Font symbol fallback. REX_BLOCK reaches WSL via WSLENV.

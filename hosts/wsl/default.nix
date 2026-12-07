@@ -34,6 +34,10 @@
         # The hostname is "nixos", so nh needs the configuration name.
         programs.nh.flake = "/home/rodat/nixos#rodat";
 
+        # The CLI controls panes in the Windows app, not the Linux server below.
+        home-manager.users.rodat.programs.rex.windowsCli =
+          "/mnt/c/Users/RodaT/AppData/Local/Superlogical/Rex/rex.exe";
+
         # This distro runs its own Rex server, separate from the one on Windows, as
         # the systemd user service `rex`. Lingering keeps it up with no one logged
         # in. 127.0.0.1:7298 is for `cns forward lf-nixos 7298` from the Mac Studio,
