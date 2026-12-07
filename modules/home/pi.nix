@@ -1,4 +1,4 @@
-# pi, the coding agent, with its settings, models, npm packages and MCP
+# pi, the coding agent, with its settings, models, skills, npm packages and MCP
 # servers. Also a package, `nix run .#pi`, below.
 { config, inputs, ... }:
 let
@@ -185,9 +185,17 @@ in
           defaultTools = [ "+codemode" ];
           terminal.showTerminalProgress = true;
           packages = map toString piPackages;
+          # Pi discovers SKILL.md recursively, including plugins/<plugin>/skills/.
+          skills = [
+            "${inputs.agent-skills}/skills"
+            "${inputs.agent-skills}/plugins"
+          ];
+          compaction = {
+            enabled = false;
+          };
           idleCompaction = {
             enabled = true;
-            tokenThreshold = 100000;
+            tokenThreshold = 200000;
             idleMinutes = 5;
           };
         };
@@ -196,17 +204,17 @@ in
           "$schema" = "https://pi.dev/schemas/models.schema.json";
           providers = {
             openai.modelOverrides = {
-              "gpt-6.2-astra".contextWindow = 500000;
-              "gpt-6.2-sol".contextWindow = 500000;
+              "gpt-6.2-astra".contextWindow = 272000;
+              "gpt-6.2-sol".contextWindow = 272000;
             };
             openrouter.modelOverrides = {
-              "anthropic/claude-opus-5.5".contextWindow = 500000;
-              "anthropic/claude-sonnet-5.5".contextWindow = 500000;
-              "anthropic/claude-haiku-5.5".contextWindow = 500000;
-              "anthropic/claude-fable-5.2".contextWindow = 500000;
+              "anthropic/claude-opus-5.5".contextWindow = 272000;
+              "anthropic/claude-sonnet-5.5".contextWindow = 272000;
+              "anthropic/claude-haiku-5.5".contextWindow = 272000;
+              "anthropic/claude-fable-5.2".contextWindow = 272000;
             };
             radius.modelOverrides = {
-              "gemini-4-neon".contextWindow = 500000;
+              "gemini-4-neon".contextWindow = 272000;
             };
           };
         };

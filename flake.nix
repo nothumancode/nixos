@@ -15,6 +15,8 @@
     # agents
     llm-agents.url = "github:numtide/llm-agents.nix";
     llm-agents.inputs.nixpkgs.follows = "nixpkgs";
+    agent-skills.url = "github:nothumancode/agents";
+    agent-skills.flake = false;
 
     # cns (modules/home/cns.nix). It pins its own nixpkgs on purpose (its Bun
     # packaging depends on it), so it doesn't follow ours.

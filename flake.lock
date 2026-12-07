@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "agent-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796605032,
+        "narHash": "sha256-NBZfF/l7ZngKDkKcAMspNwYHQAIXhDalMfKn2IyUENo=",
+        "owner": "nothumancode",
+        "repo": "agents",
+        "rev": "d147e766335b6b150150edbae9e48037a7fb1ee9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nothumancode",
+        "repo": "agents",
+        "type": "github"
+      }
+    },
     "bun2nix": {
       "inputs": {
         "flake-parts": [
@@ -270,6 +286,7 @@
     },
     "root": {
       "inputs": {
+        "agent-skills": "agent-skills",
         "capnshell": "capnshell",
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
