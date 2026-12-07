@@ -7,6 +7,7 @@ INCLUDES:
   - "[[Module/modules/home/cachix.nix]]"
   - "[[Module/modules/home/cns.nix]]"
   - "[[Module/modules/home/doppler.nix]]"
+  - "[[Module/modules/home/mise.nix]]"
   - "[[Module/modules/home/rex.nix]]"
   - "[[Module/modules/home/secrets.nix]]"
   - "[[Module/modules/zscaler/default.nix]]"

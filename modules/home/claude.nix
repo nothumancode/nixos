@@ -86,7 +86,7 @@ in
           idleCompaction = true;
           awaySummaryEnabled = true;
           autoMemoryEnabled = true;
-          theme = "dark";
+          theme = "auto";
           tui = "fullscreen";
           outputStyle = "Concise";
           effortLevel = "high";
@@ -111,11 +111,17 @@ in
                 url = "https://github.com/thehumanworks/claude-mods.git";
               };
             };
+            "nothumancode" = {
+              source = {
+                source = "git";
+                url = "https://github.com/nothumancode/agents.git";
+              };
+            };
           };
           enabledPlugins = {
-            "async-compaction@claude-mods" = true;
-            "handoff@claude-mods" = true;
             "turn-stats@claude-mods" = true;
+            "lean-code@nothumancode" = true;
+            "images@nothumancode" = true;
           };
         };
       };

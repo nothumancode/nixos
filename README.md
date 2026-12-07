@@ -31,7 +31,7 @@ modules/1password.nix   the 1Password CLI, op: Windows' op.exe on WSL, nixpkgs' 
 modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`), system and Home Manager
 modules/binary-caches/  the binary caches every machine pulls from; see Binary caches below
 modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, Codex, pi, wit, fnox, dotenvx, relate, CLI tools
-modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, Doppler CLI, cache-push, gcloud, Rex, cns
+modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, Doppler CLI, mise, cache-push, gcloud, Rex, cns
 modules/home/standalone.nix   homeManager.standalone, only for Linux without NixOS
 modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
 modules/flake/          the flake's systems, formatter, checks and templates
@@ -47,6 +47,46 @@ The Home Manager modules are also outputs of the flake, so another flake can
 use one on its own: `imports = [ inputs.nixos.modules.homeManager.tmux ];`.
 Most work anywhere. `machine` and the modules in it need this repo's secrets and
 logins. Import each module once, because `core` already includes its features.
+
+To add a [Relate guide](https://relatedb.ai/skills/) to an agent, call
+`inputs.nixos.lib.relateSkill pkgs "<skill-name>"`. It returns a directory
+containing `SKILL.md` and its references. For example, in Home Manager:
+
+```nix
+programs.codex.skills.relate-migrate-from-vector-search =
+  inputs.nixos.lib.relateSkill pkgs "relate-migrate-from-vector-search";
+```
+
+| Skill | Use it for |
+| --- | --- |
+| `relate-agent-memory` | Long-term memory with provenance and two time axes |
+| `relate-graphrag` | Fusing vector and full-text retrieval by reciprocal rank, followed by a graph hop |
+| `relate-schema-design` | Labels, relationships, constraints, indexes and schema discovery |
+| `relate-query-tuning` | Reading EXPLAIN/PROFILE plans and fixing index and traversal issues |
+| `relate-migrate-from-vector-search` | Moving records and embeddings and verifying nothing was lost |
+
+The [CLI bundle](https://relatedb.ai/docs/guides/agents/install-the-skill/#install-a-task-skill)
+is one skill named `relate`; it does not contain the five task guides.
+`relateSkill pkgs "relate"` takes that bundle from the packaged binary. The
+five guides come from the website, pinned in `pkgs/relate/skills.json`.
+
+`homeManager.relate` installs the CLI and gives each enabled harness (Claude
+Code, Codex and pi) the same skills: the bundle, agent memory, GraphRAG, schema
+design and query tuning. Migration stays opt-in. The standalone harness modules
+and their `nix run` packages do not install Relate or any Relate skills.
+
+To use mise alone, add this repo as a flake input named `nixos`, then choose
+one import:
+
+- **Home Manager:** `imports = [ inputs.nixos.homeManagerModules.mise ];` in the user's configuration.
+- **Dendritic flake-parts:** `imports = [ inputs.nixos.flakeModules.mise ];` in a flake-parts module.
+  This registers `config.flake.modules.homeManager.mise`; include that in the desired Home Manager profile.
+
+On machines, Home Manager runs the [native mise installer](https://mise.run/bash)
+when the binary or its Bash hook is missing. The first activation needs network
+access. The installer writes `~/.local/bin/mise` and a writable `.bashrc` under
+`$XDG_STATE_HOME/mise-installer` (normally `~/.local/state/mise-installer`).
+The managed `~/.bashrc` sources that file; opening a shell never runs the installer.
 
 Claude Code, Codex, pi, Neovim and tmux also run with this config without installing
 anything, here or on any machine with Nix:

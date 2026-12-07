@@ -78,11 +78,6 @@ in
         '';
       piPackages = map piPackage [
         {
-          name = "pi-acp-provider";
-          version = "1.2.1";
-          integrity = "sha512-a0Cs4q4stJOezSMN856zpis2uBdforO3Mi4kAFaQ+b9ErSxQ8XdjDNGmXnQnXKD1gAagLCMJUbXcmIJUbAe51g==";
-        }
-        {
           name = "@nothumanwork/pi-worktree";
           version = "0.1.0";
           integrity = "sha512-//SQujyV5Ukt6FQ1PmTqjXJi05PyvyEY3BHpkpF7/6/Jc170P1auMcAdGY9Fy6kzsumFZRFFpSglQlhsiV+Cag==";

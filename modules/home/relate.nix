@@ -7,8 +7,28 @@
 # repo's knowledge graph in .brain with it (.agents/skills/knowledge).
 let
   relate = pkgs: pkgs.callPackage ../../pkgs/relate/package.nix { };
+
+  # The website guides are separate from the binary's built-in skill. Keep
+  # their relative reference paths intact so agents can read them offline.
+  skillFiles = builtins.fromJSON (builtins.readFile ../../pkgs/relate/skills.json);
+  relateSkill =
+    pkgs: name:
+    if name == "relate" then
+      (relate pkgs).skill
+    else
+      pkgs.linkFarm name (
+        builtins.mapAttrs (
+          path: hash:
+          pkgs.fetchurl {
+            url = "https://relatedb.ai/skills/${name}/${path}";
+            inherit hash;
+          }
+        ) skillFiles.${name}
+      );
 in
 {
+  flake.lib.relateSkill = relateSkill;
+
   # The CLI without Home Manager or an install: `nix run .#relate -- <args>`
   # here, `nix run github:nothumancode/nixos#relate` anywhere. It has no
   # config of ours to keep apart: its own state (install id, preferences) is in
@@ -19,8 +39,10 @@ in
     { pkgs, ... }:
     {
       packages.relate = relate pkgs;
-      # CI builds the skill too, so an update that breaks it fails there.
-      checks.relate-skill = (relate pkgs).skill;
+      # Build every guide, even ones no harness currently selects.
+      checks = builtins.mapAttrs (name: _: relateSkill pkgs name) skillFiles // {
+        relate-skill = (relate pkgs).skill;
+      };
     };
 
   flake.modules.homeManager.relate =
@@ -33,18 +55,25 @@ in
     let
       package = relate pkgs;
       pi = config.programs.pi-coding-agent;
+      # The bundled skill and four separate task guides travel with the CLI.
+      skills = lib.genAttrs [
+        "relate"
+        "relate-agent-memory"
+        "relate-graphrag"
+        "relate-schema-design"
+        "relate-query-tuning"
+      ] (relateSkill pkgs);
     in
     {
       home.packages = [ package ];
+      programs.claude-code.skills = skills;
+      programs.codex.skills = skills;
 
-      # relate's agent skill, taken from the same binary so it always matches
-      # it, for each agent Home Manager configures: each takes it only while
-      # its programs.<agent>.enable is on, in that agent's own skills directory.
-      # An agent installed some other way doesn't get it (`relate skill
-      # install --agent <name>` there). pi's module has no skills option; pi
-      # follows a linked skill directory.
-      programs.claude-code.skills.relate = package.skill;
-      programs.codex.skills.relate = package.skill;
-      home.file."${pi.configDir}/skills/relate" = lib.mkIf pi.enable { source = package.skill; };
+      # pi follows linked skill directories; its module has no skills option.
+      home.file = lib.mkIf pi.enable (
+        lib.mapAttrs' (
+          name: source: lib.nameValuePair "${pi.configDir}/skills/${name}" { inherit source; }
+        ) skills
+      );
     };
 }

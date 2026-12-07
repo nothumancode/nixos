@@ -52,11 +52,18 @@ paths = ["/api/**"]
 methods = ["GET", "POST", "DELETE"]
 header = "authorization"
 
-[secrets]
+[profiles.lf.secrets]
 GHE_NPM_TOKEN = { value = "GHE_NPM_TOKEN", env = false }
-CACHIX_AUTH_TOKEN = { value = "CACHIX_AUTH_TOKEN", env = false }
-GITHUB_ENTERPRISE_TOKEN = { value = "GITHUB_ENTERPRISE_TOKEN", env = false }
-GITHUB_TOKEN = { value = "GITHUB_TOKEN", env = false }
+GH_TOKEN = { value = "GITHUB_ENTERPISE_TOKEN", env = false }
+GH_HOST = { value = "GITHUB_ENTERPRISE_HOST", env = false }
+
+[profiles.claude-api.secrets]
 ANTHROPIC_API_KEY = { value = "ANTHROPIC_API_KEY", env = false }
+
+[profiles.dev.secrets]
+GH_TOKEN = { value = "GITHUB_TOKEN", env = false }
+
+[secrets]
+CACHIX_AUTH_TOKEN = { value = "CACHIX_AUTH_TOKEN", env = false }
 OPENROUTER_API_KEY = { value = "OPENROUTER_API_KEY", env = false }
 RADIUS_API_KEY = { value = "RADIUS_API_KEY", env = false }

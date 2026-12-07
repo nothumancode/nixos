@@ -14,6 +14,7 @@
         cachix
         cns
         doppler
+        mise # native installer runs on activation; not in pre-activated sandboxes
         rex
         secrets
         zscaler
