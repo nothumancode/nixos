@@ -36,11 +36,6 @@ let
       version = "0.1.0";
       integrity = "sha512-BSbpdZUa4PKEdsndDDlY9Wj8FVA8EZ6Fv+5XHrME3kC18nrrTH4LC3tfX1ViPDt1GWDSdseN2fz0dsCCxC3aYg==";
     }
-    {
-      name = "@desek/pi-opentelemetry";
-      version = "0.1.1";
-      integrity = "sha512-JV2Nq47N93b56QlSKdB9WCeSn+turReQE5qYecTXgbJhbvKK34/YYIeRYh49ZhYOf0Rf/IScdMyvUoN43dmWZA==";
-    }
   ];
 
   modelDefaults = {

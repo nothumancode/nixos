@@ -38,8 +38,9 @@ decided and what is open.
   The module system loads a path once however often it is imported, so the
   repeated `imports` cost nothing and each file evaluates on its own:
   `relate.nix` imports the three agents, `rex.nix` imports `claude.nix`,
-  `cachix.nix` imports `fnox.nix`, and a host that configures Rex or cns for
-  its user imports `rex.nix` or `cns.nix` there.
+  `cachix.nix` imports `fnox.nix`, `agent-telemetry` imports `claude.nix`,
+  `pi.nix` and `fnox.nix`, and a host that configures Rex or cns for its user
+  imports `rex.nix` or `cns.nix` there.
 - `packages.nix` evaluates `claude.nix`, `codex.nix` and `pi.nix` each on its
   own, so those three must keep evaluating without `core.nix` around them.
 
@@ -361,6 +362,52 @@ secrets move to fnox.
   `RADIUS_API_KEY`. With neither, pi asks to sign in. Nothing needs the
   variable at activation.
 - pi finds `SKILL.md` recursively, including `plugins/<plugin>/skills/`.
+
+## modules/home/agent-telemetry
+
+- Claude Code and pi send traces, metrics and log events to Pydantic
+  Logfire's EU region, prompts, responses, tool input and tool output
+  included (the `OTEL_LOG_*` flags): the user chose to send all of it. Raw
+  API bodies are not sent.
+- It is here, imported by `machine.nix`, and not in `claude.nix` or `pi.nix`,
+  because it needs `LOGFIRE_TOKEN`. Those two are in `core.nix` and are
+  `nix run` packages, which have no fnox config: there Claude Code would
+  warn at every start that its header helper failed.
+- The token never enters the store, which `cache-push` uploads.
+  `logfire-token` takes `$LOGFIRE_TOKEN` (the fnox shell hook exports it),
+  otherwise reads it from the global fnox config by path, as `cache-push`
+  does, so an agent started outside a shell still gets it. The secret uses
+  the gcp-kms provider, so that fallback needs gcloud's ADC. Logfire takes
+  the write token as the bare `Authorization` value, without `Bearer`.
+- Claude Code runs `otelHeadersHelper` at start and every 29 minutes; it
+  only applies to the HTTP protocols. If it fails, Claude Code warns once
+  and exports nothing. Traces need `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA` as
+  well as `OTEL_TRACES_EXPORTER`. `service.name` is always `claude-code`, so
+  `OTEL_SERVICE_NAME` is not set. Claude Code ignores `OTEL_*` variables in a
+  project's `.claude/settings.json`, except to turn a signal off.
+- `@desek/pi-opentelemetry` imports OpenTelemetry packages that pi doesn't
+  provide (pi gives extensions only its own packages and `typebox`), and pi
+  installs nothing for a local path. Unpacked like the packages in `pi.nix`,
+  it fails with "Cannot find module '@opentelemetry/api-logs'", so
+  `buildNpmPackage` builds it with its dependencies from
+  `pi-opentelemetry-lock.json`. The lock leaves out its devDependencies
+  (`@earendil-works/pi-coding-agent`): a second copy of a pi package breaks
+  pi's module mapping. To update: take the new version's `package.json`,
+  delete `devDependencies`, run `npm install --package-lock-only
+  --ignore-scripts` next to it, copy the `package-lock.json` here, change
+  the version and hash, and set `npmDepsHash` from
+  `nix run nixpkgs#prefetch-npm-deps -- pi-opentelemetry-lock.json`.
+- The extension reads its configuration only from the environment and has
+  no header helper, so `pi` on `PATH` is a launcher (`hiPrio` over the
+  module's) that exports it and `OTEL_EXPORTER_OTLP_HEADERS`, then runs pi.
+  Without a token it says so and sets `PI_OTEL_ENABLE=0`, since the
+  extension otherwise probes for a local collector. The launcher runs
+  `programs.pi-coding-agent.package` itself, skipping the module's
+  `extraPackages` wrapper: if `pi.nix` ever sets `extraPackages`, this needs
+  them too. Commands pi runs inherit the `OTEL_*` variables, so an
+  OpenTelemetry program started from pi also exports to Logfire.
+- The extension calls its HTTP transport `http/protobuf`, but its
+  `-otlp-http` exporters send OTLP as JSON. Logfire decodes that as well.
 
 ## modules/home/cns.nix
 

@@ -6,6 +6,7 @@ in
 {
   imports = [
     ./core.nix
+    ./agent-telemetry
     ./cachix.nix
     ./cns.nix
     ./doppler.nix
