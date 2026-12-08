@@ -127,7 +127,5 @@
       );
 
       inherit (templates) templates;
-
-      homeManagerModules.mise = ./modules/home/mise.nix;
     };
 }

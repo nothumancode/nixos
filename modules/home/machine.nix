@@ -10,7 +10,6 @@ in
     ./cachix.nix
     ./cns.nix
     ./doppler.nix
-    ./mise.nix
     ./rex.nix
   ];
 
