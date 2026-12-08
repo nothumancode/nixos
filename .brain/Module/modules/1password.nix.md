@@ -4,9 +4,8 @@ classes:
   - nixos
   - darwin
   - homeManager
-feature: base, standalone
 name: modules/1password.nix
-status: uncommitted (2026-12-04)
+status: removed 2026-12-08
 CONFIGURES:
   - "[[Tool/1password]]"
 ---

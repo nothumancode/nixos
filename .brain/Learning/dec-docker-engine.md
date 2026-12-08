@@ -6,7 +6,7 @@ name: dec-docker-engine
 status: current
 title: Docker Engine inside NixOS, not Docker Desktop
 ABOUT:
-  - "[[Module/modules/docker.nix]]"
+  - "[[Module/modules/nixos.nix]]"
   - "[[Tool/docker]]"
   - "[[Tool/docker-desktop]]"
 TAGGED:

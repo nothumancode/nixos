@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-04
 kind: Decision
 name: dec-dotenvx-custom-build
-status: current
+status: superseded
 title: dotenvx is 3.0 with Armor, 1Password and protect, without telemetry, mirrored to a GitHub release here, in homeManager.core
 ABOUT:
   - "[[Module/modules/home/dotenvx.nix]]"

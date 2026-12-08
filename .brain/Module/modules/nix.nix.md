@@ -4,9 +4,8 @@ classes:
   - nixos
   - darwin
   - homeManager
-feature: nix
 name: modules/nix.nix
-status: committed
+status: removed 2026-12-08; now in modules/nixos.nix
 CONFIGURES:
   - "[[Tool/nix]]"
 ---

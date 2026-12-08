@@ -2,9 +2,8 @@
 type: Module
 classes:
   - nixos
-feature: docker
 name: modules/docker.nix
-status: committed
+status: removed 2026-12-08; now in modules/nixos.nix
 CONFIGURES:
   - "[[Tool/docker]]"
 ---

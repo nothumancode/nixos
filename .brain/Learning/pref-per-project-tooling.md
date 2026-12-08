@@ -1,0 +1,23 @@
+---
+type: Learning
+confirmed: 2026-12-08
+kind: Preference
+name: pref-per-project-tooling
+status: current
+title: |-
+  The config stays small: what a project can bring itself goes in the project, not here
+ABOUT:
+  - "[[Document/agents-md]]"
+  - "[[Module/modules/home/core.nix]]"
+  - "[[Tool/direnv]]"
+SUPERSEDES:
+  - "[[Learning/pref-isolated-first]]"
+  - "[[Learning/pref-lazy-install]]"
+TAGGED:
+  - "[[Topic/layout]]"
+  - "[[Topic/packaging]]"
+---
+
+In the user's words (2026-12-08): "remove unecessary tooling that could be installed per project instead and I won't miss. Keep the agent harnesses." The config holds what every machine needs whatever the project: shells, git, the editor, the agents (Claude Code, Codex, pi, with their settings, skills and MCP servers), secrets and Nix. Toolchains, package managers and project tools (Bun, Rust, devenv, dotenvx, a database) come from the project's dev shell, which direnv loads; templates/ has starting points, and `nix run nixpkgs#<tool>` covers a tool needed once.
+
+Before adding a tool here, say why a dev shell or nix run won't do. This comes before pref-same-tooling: a tool that is used, but only in projects, belongs to those projects. Nothing is installed lazily any more.

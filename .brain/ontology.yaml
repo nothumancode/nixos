@@ -101,18 +101,18 @@ nodes:
   Profile:
     label: Profile
     description: >-
-      A bundle of features (flake.modules.<class>.<name>). Out INCLUDES ->
-      Profile or Module.
+      A bundle of modules: a module file that imports others (modules/nixos.nix,
+      modules/darwin.nix, modules/home/core.nix, modules/home/machine.nix). Out
+      INCLUDES -> Profile or Module.
     properties:
-      name: { type: STRING, key: true, description: "<class>.<name>, e.g. homeManager.core." }
+      name: { type: STRING, key: true, description: "<class>.<name>, e.g. homeManager.core: the names of the earlier dendritic layout, kept as keys; `path` is the file." }
   Module:
     label: Module
     description: >-
-      A file under hosts/ or modules/ (a flake-parts module). Out: CONFIGURES ->
-      Tool, USES -> Package, NEEDS_SECRET -> Secret.
+      A Nix file of the config: flake.nix, packages.nix or a module under
+      modules/. Out: CONFIGURES -> Tool, USES -> Package, NEEDS_SECRET -> Secret.
     properties:
       name: { type: STRING, key: true, description: Path from the repo root. }
-      feature: { type: STRING, description: The flake.modules name it sets. }
       run: { type: STRING, description: "Its nix run target, if any." }
   Package:
     label: Package
@@ -127,7 +127,7 @@ nodes:
       title: { type: STRING, description: Display name. }
   Cache:
     label: Cache
-    description: A binary cache (modules/binary-caches/_caches.nix). Out HOSTED_BY -> Tool.
+    description: A binary cache (modules/caches.nix). Out HOSTED_BY -> Tool.
     properties:
       name: { type: STRING, key: true, description: Host name of the cache. }
   Workflow:

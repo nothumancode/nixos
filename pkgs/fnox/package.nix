@@ -1,16 +1,3 @@
-# fnox from its upstream release binaries, used by modules/home/fnox.nix.
-#
-# nixpkgs' fnox trails upstream by months (1.42.1 on every branch, master
-# included, when 1.51.0 was out), and building it from source (the jdx/fnox
-# flake) compiles hundreds of crates (cloud SDKs, aws-lc) for over ten minutes;
-# that build froze the WSL machine in December 2026. The binaries take seconds.
-#
-# Linux gets the static musl build: it runs as is and has every provider except
-# FIDO2, which needs libudev and a USB key. The macOS build links only system
-# libraries.
-#
-# To update: pkgs/fnox/update.sh [version], which rewrites sources.json, then
-# rebuild.
 {
   lib,
   stdenv,
@@ -31,13 +18,10 @@ stdenv.mkDerivation (finalAttrs: {
     url = "https://github.com/jdx/fnox/releases/download/v${finalAttrs.version}/fnox-${platform.target}.tar.gz";
     inherit (platform) hash;
   };
-  # The archive holds the bare binary, not a directory.
   sourceRoot = ".";
 
   nativeBuildInputs = [ installShellFiles ];
 
-  # The Linux binary keeps its symbol table; stripping it saves 22 of 88 MB.
-  # macOS binaries stay as signed.
   stripAllList = [ "bin" ];
   dontStrip = stdenv.hostPlatform.isDarwin;
 

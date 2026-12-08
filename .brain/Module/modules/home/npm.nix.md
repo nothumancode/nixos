@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: npm
 name: modules/home/npm.nix
 status: committed
 CONFIGURES:

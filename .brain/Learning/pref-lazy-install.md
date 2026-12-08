@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-07
 kind: Preference
 name: pref-lazy-install
-status: current
+status: superseded
 title: Big tools that must reach every machine and sandbox are installed lazily, on first use
 ABOUT:
   - "[[Host/sandbox]]"

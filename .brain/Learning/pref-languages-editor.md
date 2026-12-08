@@ -1,6 +1,6 @@
 ---
 type: Learning
-confirmed: 2026-12-03
+confirmed: 2026-12-08
 kind: Preference
 name: pref-languages-editor
 status: current
@@ -14,4 +14,4 @@ TAGGED:
   - "[[Topic/editor]]"
 ---
 
-Neovim stays (rationale at the top of neovim/default.nix). Rust tools were dropped (rustfmt pulled ~1.9 GB); Rust projects bring their own in a dev shell.
+Neovim stays (rationale in the config-notes skill, modules/home/neovim). Rust tools were dropped (rustfmt pulled ~1.9 GB); Rust projects bring their own in a dev shell.

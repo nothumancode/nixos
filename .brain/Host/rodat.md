@@ -3,7 +3,7 @@ type: Host
 hostname: nixos
 name: rodat
 output: nixosConfigurations.rodat
-path: hosts/wsl
+path: hosts/wsl.nix
 platform: NixOS-WSL
 rebuild: nh os switch
 status: active daily machine

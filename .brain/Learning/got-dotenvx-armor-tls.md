@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-04
 kind: Gotcha
 name: got-dotenvx-armor-tls
-status: current
+status: superseded
 title: dotenvx Armor fails with ARMOR_UNREACHABLE behind Zscaler or the fnox proxy
 ABOUT:
   - "[[Module/modules/zscaler/default.nix]]"

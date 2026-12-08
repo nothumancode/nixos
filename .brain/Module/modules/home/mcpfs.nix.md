@@ -2,10 +2,9 @@
 type: Module
 classes:
   - homeManager
-feature: mcpfs
 name: modules/home/mcpfs.nix
 run: nix run .#mcpfs
-status: uncommitted (2026-12-03)
+status: removed 2026-12-08
 CONFIGURES:
   - "[[Tool/mcpfs]]"
 USES:

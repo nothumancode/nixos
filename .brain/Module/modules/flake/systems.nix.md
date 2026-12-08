@@ -2,9 +2,8 @@
 type: Module
 classes:
   - flake
-feature: systems
 name: modules/flake/systems.nix
-status: committed
+status: removed 2026-12-08; now in flake.nix
 CONFIGURES:
   - "[[Tool/flake-parts]]"
 ---

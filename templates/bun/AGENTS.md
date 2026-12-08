@@ -114,3 +114,11 @@ what the project is, and how to build, test and run it.
 - A dependency with an install script that needs the network fails in Nix's
   sandbox: patch it with `fetchBunDeps`' `overrides`
   (https://nix-community.github.io/bun2nix/building-packages/fetchBunDeps.html).
+- `flake.nix` has no comments; this section explains it. Its nixpkgs is
+  nixpkgs-unstable from the channel's tarball: updated once Hydra has built
+  it, served from the NixOS CDN, and fetched without GitHub's rate limits.
+- bun2nix is Mic92's fork, which numtide's llm-agents also uses:
+  nix-community's 2.1.2 (its latest release) can't read the `bun.lock` of
+  Bun 1.4 (version 2). Go back to `github:nix-community/bun2nix` once a
+  release can.
+- `bun.nix` is written by bun2nix, never by hand, and `nix fmt` skips it.

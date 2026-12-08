@@ -2,10 +2,9 @@
 type: Module
 classes:
   - homeManager
-feature: dotenvx
 name: modules/home/dotenvx.nix
 run: nix run .#dotenvx
-status: uncommitted (2026-12-04)
+status: removed 2026-12-08
 CONFIGURES:
   - "[[Tool/dotenvx]]"
 USES:

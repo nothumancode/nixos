@@ -2,7 +2,7 @@
 type: Host
 name: studio
 output: darwinConfigurations.studio
-path: hosts/studio
+path: modules/darwin.nix
 platform: nix-darwin
 rebuild: nh darwin switch
 status: evaluates; never built or switched
@@ -18,4 +18,4 @@ USES_PROFILE:
   - "[[Profile/darwin.base]]"
 ---
 
-Mac Studio via nix-darwin, user rodat (/Users/rodat), zsh login shell, not behind Zscaler, official Nix installer (not Determinate).
+Mac Studio via nix-darwin, user rodat (/Users/rodat), zsh login shell, not behind Zscaler, official Nix installer (not Determinate). Listed by name in flake.nix; it has no file of its own.

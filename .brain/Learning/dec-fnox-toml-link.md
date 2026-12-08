@@ -6,7 +6,7 @@ name: dec-fnox-toml-link
 status: current
 title: fnox.toml in the repo, linked to ~/.config/fnox/config.toml
 ABOUT:
-  - "[[Module/modules/home/secrets.nix]]"
+  - "[[Module/modules/home/machine.nix]]"
   - "[[Tool/fnox]]"
 RECORDED_IN:
   - "[[Document/readme]]"

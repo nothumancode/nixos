@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-04
 kind: Fact
 name: fact-dotenvx-custom-builds
-status: current
+status: superseded
 title: dotenvx builds other than default and armor are compiled per request and need DOTENVX_TOKEN; they aren't published
 ABOUT:
   - "[[Package/dotenvx]]"

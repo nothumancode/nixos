@@ -3,7 +3,6 @@ type: Module
 classes:
   - nixos
   - homeManager
-feature: zscaler
 name: modules/zscaler/default.nix
 status: committed
 CONFIGURES:

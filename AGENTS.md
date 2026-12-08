@@ -1,76 +1,79 @@
 # Notes for coding agents
 
-NixOS and Home Manager config; `README.md` describes the layout. `CLAUDE.md` links
-here.
+NixOS, nix-darwin and Home Manager config; `README.md` describes the layout.
+`CLAUDE.md` links here.
 
 - Apply changes with `rebuild` (`nh os switch` on NixOS, `nh darwin switch` on
-  the Macs, `nh home switch` elsewhere). Flakes only see files git tracks, so
-  `git add -N` new files first.
-- The layout is dendritic (README.md, Layout): every `.nix` file under `hosts/`
-  and `modules/` is a flake-parts module and is imported automatically. Every
-  new tool or program is a feature: one file that sets
-  `flake.modules.<class>.<name>` for each class it applies to (`nixos`,
-  `darwin`, `homeManager`), rather than split by platform. Never a plain
-  `imports = [ ./x.nix ]`, a separate `home.nix`, or a host edit for something
-  that isn't host-specific. Name plain Nix files that aren't modules (data, a
-  hardware configuration) with a leading `_`. Inner modules take flake inputs
-  from the file's own `{ inputs, ... }:`, never from `specialArgs`. A new Home
-  Manager feature only takes effect once a profile (`core` or `machine`) lists
-  it. Every module is also a flake output, so other flakes can import it with no
-  extra work. `templates/module/example.nix` is a starting point: copy it under
-  `modules/` with the feature's name.
-- Where a feature's program comes from, first match wins: its flake's Home
-  Manager module (add the input, with `inputs.nixpkgs.follows = "nixpkgs"`
-  unless it must pin its own; `modules/home/wit.nix`); a package from its flake
-  or nixpkgs; otherwise, or when nixpkgs lags, upstream's release binary
-  packaged in `pkgs/<name>/` (`pkgs/fnox`, `pkgs/relate`), or a build from
-  source there when upstream publishes none (`pkgs/mcpfs`). Each has an
-  `update.sh` that finds and pins the latest version.
-- A feature also gets a package, `perSystem.packages.<name>` in its own file,
-  so `nix run .#<name>` (`nix run github:nothumancode/nixos#<name>` elsewhere)
-  runs it without Home Manager, when either holds:
-  - Its program is packaged in `pkgs/`: this repo is then the quick way to a
-    current build (`modules/home/relate.nix`).
-  - This repo's config is the point (settings, plugins, extensions, skills, MCP
-    servers), the program can be pointed at that config by a flag or
-    environment variable, and building it needs no secret, because CI pushes
-    packages to a public cache. Build it like `modules/home/pi.nix`;
-    `modules/flake/home-packages.nix` explains the helpers and which modules
-    get no package and why.
-
-  Shell setup and services get none. CI caches each package as the check
-  `package-<name>`; mention it in `README.md`. When a case is borderline, say
-  which condition fails and ask.
-- One config, several platforms: x86_64-linux (NixOS-WSL, other Linux) and
-  aarch64-darwin (the Macs). A change to `modules/home` reaches all of them, so
-  check that every configuration still evaluates:
+  the Macs). Flakes only see files git tracks, so `git add -N` new files first.
+- The layout is plain NixOS, nix-darwin and Home Manager (README.md, Layout);
+  there is no flake-parts and nothing is imported automatically. `flake.nix`
+  lists every machine and every output. A NixOS host is `modules/nixos.nix`
+  plus its file under `hosts/`; the Macs are `modules/darwin.nix`; both import
+  `modules/common.nix` and give the user `modules/home/machine.nix`. A new
+  module only takes effect once something imports it: a Home Manager feature
+  is one file in `modules/home/`, listed in the `imports` of `core.nix` or
+  `machine.nix`.
+- No comments in `.nix` files. The code says what it does through names,
+  `let` bindings, options with a `description` and `lib.assertMsg`; why it
+  does it goes in the `config-notes` skill
+  (`.agents/skills/config-notes/SKILL.md`), under the file's path. Read a
+  file's notes before changing it, change them with the code, and delete the
+  notes of code that goes. A template's notes go in its `AGENTS.md`.
+- Dependencies are explicit. `inputs` (the flake's inputs) is the only extra
+  module argument. A host's user and configuration name are the options
+  `host.user` and `host.configName` (`modules/common.nix`). A module that
+  sets or reads another module's options imports it, even when something
+  else already does: a path is loaded once however often it is imported.
+- Keep the config small. It holds what every machine needs whatever the
+  project: shells, git, the editor, the agents, secrets and Nix itself.
+  Toolchains, package managers and tools that a project can bring itself
+  (Bun, Rust, devenv, dotenvx, a database) go in that project's dev shell,
+  which direnv loads (`templates/` has starting points), not here. Before
+  adding a tool, say why a dev shell or `nix run nixpkgs#<tool>` won't do.
+- Where a program comes from, first match wins: its flake's Home Manager module
+  (add the input, with `inputs.nixpkgs.follows = "nixpkgs"` unless it must pin
+  its own; wit in `modules/home/core.nix`); a package from its flake or
+  nixpkgs; otherwise, or when nixpkgs lags, upstream's release binary packaged
+  in `pkgs/<name>/` (`pkgs/fnox`, `pkgs/relate`), with an `update.sh` that
+  finds and pins the latest version.
+- `packages.nix` holds the `nix run .#<name>` packages (`nix run
+  github:nothumancode/nixos#<name>` elsewhere): the agents with this config
+  (claude, codex, pi) and the programs packaged in `pkgs/`. CI caches each as
+  the check `package-<name>`. Add one only for another agent or another
+  `pkgs/` program.
+- One config, two platforms: x86_64-linux (NixOS, NixOS-WSL, sandboxes) and
+  aarch64-darwin (the Macs). A change to `modules/home` or `modules/common.nix`
+  reaches both, so check that every configuration still evaluates:
   `nix flake check --no-build --all-systems` works from any machine. Format with
   `nix fmt .`. Guard platform-specific code with
   `pkgs.stdenv.hostPlatform.isDarwin`/`isLinux` (or `$OSTYPE` in scripts).
-- `modules/home/core.nix` (homeManager.core) is the portable part (shells,
-  editors, agents, CLI tools); keep anything that needs a secret, a login or a
-  background service out of it and in `modules/home/machine.nix`.
+- `modules/home/core.nix` is the portable part (shells, editor, agents, CLI
+  tools), which sandboxes get on its own; keep anything that needs a secret, a
+  login or a background service out of it and in `modules/home/machine.nix`.
 - After every successful `rebuild`, run `cache-push`. It uploads the result to
   nixos-rodat.cachix.org, our binary cache, skipping whatever is already there
   or on cache.nixos.org. It needs no sudo, and is part of finishing the change.
-- CI (`.github/workflows/build.yml`) also builds every configuration on pushes to
-  main and on pull requests, each on a runner of its own system (Ubuntu, macOS),
-  and pushes it to nixos-rodat. It takes the list from the flake's `checks`,
-  which is generated from `nixosConfigurations`, `darwinConfigurations` and
-  `homeConfigurations`, so a new host or machine entry is cached without editing
-  CI. Keep it that way: don't hard-code configurations in the workflow.
+- CI (`.github/workflows/build.yml`) also builds every configuration and package
+  on pushes to main and on pull requests, each on a runner of its own system
+  (Ubuntu, macOS), and pushes it to nixos-rodat. It takes the list from the
+  flake's `checks`, which `flake.nix` generates from `nixosConfigurations`,
+  `darwinConfigurations`, `homeConfigurations` and `packages`, so a new host
+  is cached without editing CI. Keep it that way: don't hard-code
+  configurations in the workflow.
 - Sandboxes (Modal, Vercel) don't switch: they start from the image in
   `hosts/sandbox`, which `.github/workflows/sandbox-image.yml` publishes on
   pushes to main. Change the sandbox through `modules/home/core.nix` or
   `hosts/sandbox`, and test with `nix build .#sandbox-image && ./result | docker load`.
-- `modules/binary-caches/_caches.nix` is the only list of binary caches. Add or change
-  caches there and nowhere else, and don't run `cachix use`. CI reads it too.
-- `templates/` holds the flake templates (README.md, Templates); each project
-  template's `AGENTS.md` must keep its shared part identical to the others'
+- `modules/caches.nix` is the only list of binary caches. Add or change caches
+  there and nowhere else, and don't run `cachix use`. CI reads it too.
+- `templates/` holds the flake templates for new projects (README.md,
+  Templates; `templates/default.nix` lists them); each template's `AGENTS.md`
+  must keep its shared part identical to the others'
   (check `templates-agents-md`). Test a change with
   `nix flake new /tmp/x -t .#<name>`, then `git init`, `git add -A` and
   `nix flake check` there.
 - Skills in `.agents/skills/` (also linked from `.claude/skills/`):
+  `config-notes` holds the reasons behind each file's settings;
   `machine-setup` sets up, checks or repairs a machine; `knowledge` reads and
   records the knowledge graph.
 
@@ -87,7 +90,7 @@ it current is part of finishing every change, like `cache-push`:
 - Record what a later agent would otherwise have to rediscover: the cause of a
   failure that took digging, a decision the user made and why, a constraint
   outside the repo (accounts, Windows, the network), or work left open. Put a
-  fact where it belongs instead when there is such a place: a comment beside
+  fact where it belongs instead when there is such a place: `config-notes`,
   the code, `README.md`, or a skill.
 - Edit, don't add: update the learning that covers it, re-date it when you
   confirm it again, mark a replaced one superseded, and delete Open items once

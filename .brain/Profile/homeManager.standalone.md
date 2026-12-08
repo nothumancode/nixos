@@ -2,12 +2,8 @@
 type: Profile
 class: homeManager
 name: homeManager.standalone
-path: modules/home/standalone.nix
-INCLUDES:
-  - "[[Module/modules/1password.nix]]"
-  - "[[Module/modules/fonts.nix]]"
-  - "[[Module/modules/nh.nix]]"
-  - "[[Module/modules/nix.nix]]"
+path: ""
+status: removed 2026-12-08
 ---
 
-Only for Linux without NixOS: targets.genericLinux, user nix.conf, nh and rebuild, fonts.
+Was Home Manager on its own for Linux without NixOS (hosts/linux). Removed on 2026-12-08 with the plain layout: no machine used it.

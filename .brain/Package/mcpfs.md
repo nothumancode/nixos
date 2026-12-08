@@ -3,7 +3,7 @@ type: Package
 name: mcpfs
 path: pkgs/mcpfs
 source: built from source; upstream has no releases
-status: uncommitted (2026-12-03)
+status: removed 2026-12-08
 update: pkgs/mcpfs/update.sh (follows upstream main)
 PROVIDES:
   - "[[Tool/mcpfs]]"

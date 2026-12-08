@@ -2,9 +2,8 @@
 type: Module
 classes:
   - homeManager
-feature: wit
 name: modules/home/wit.nix
-status: committed
+status: removed 2026-12-08; now in modules/home/core.nix
 CONFIGURES:
   - "[[Tool/wit]]"
 NEEDS_SECRET:

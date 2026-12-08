@@ -1,6 +1,6 @@
 ---
 type: Learning
-confirmed: 2026-12-03
+confirmed: 2026-12-08
 kind: Preference
 name: pref-branches-for-risky
 status: current
@@ -14,4 +14,4 @@ TAGGED:
   - "[[Topic/workflow]]"
 ---
 
-The dendritic migration was done on a branch (PR #3) for this reason.
+The dendritic migration was done on a branch (PR #3) for this reason, and so was its removal (feat/simplification, 2026-12-08).

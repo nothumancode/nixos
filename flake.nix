@@ -1,5 +1,5 @@
 {
-  description = "rodat's NixOS and Home Manager configuration";
+  description = "rodat's NixOS, nix-darwin and Home Manager configuration";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -12,38 +12,122 @@
     rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
     rex.inputs.nixpkgs.follows = "nixpkgs";
 
-    # agents
     llm-agents.url = "github:numtide/llm-agents.nix";
     llm-agents.inputs.nixpkgs.follows = "nixpkgs";
     agent-skills.url = "github:nothumancode/agents";
     agent-skills.flake = false;
 
-    # cns (modules/home/cns.nix). It pins its own nixpkgs on purpose (its Bun
-    # packaging depends on it), so it doesn't follow ours.
     capnshell.url = "github:thehumanworks/capnshell";
 
-    # wit (modules/home/wit.nix).
     wit.url = "github:thehumanworks/wit";
     wit.inputs.nixpkgs.follows = "nixpkgs";
-
-    # The flake's own structure (below).
-    flake-parts.url = "github:hercules-ci/flake-parts";
-    flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
-    import-tree.url = "github:denful/import-tree";
   };
 
-  # The dendritic pattern: every .nix file under hosts/ and modules/ is a
-  # flake-parts module, imported by import-tree, except paths with a part that
-  # starts with "_" (plain Nix, such as data). Each file is one feature and
-  # configures it for every kind of machine it applies to, as
-  # flake.modules.<class>.<name> (classes nixos, darwin and homeManager); hosts
-  # pick modules from there by name. README.md, Layout, has the map.
   outputs =
-    inputs:
-    inputs.flake-parts.lib.mkFlake { inherit inputs; } (
-      inputs.import-tree [
-        ./hosts
-        ./modules
-      ]
-    );
+    inputs@{
+      self,
+      nixpkgs,
+      nix-darwin,
+      home-manager,
+      ...
+    }:
+    let
+      inherit (nixpkgs) lib;
+
+      nixosHost =
+        configName: hostModule:
+        lib.nixosSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./modules/nixos.nix
+            hostModule
+            { host.configName = configName; }
+          ];
+        };
+
+      darwinHost =
+        configName:
+        nix-darwin.lib.darwinSystem {
+          specialArgs = { inherit inputs; };
+          modules = [
+            ./modules/darwin.nix
+            { host.configName = configName; }
+          ];
+        };
+
+      pkgsBySystem = lib.genAttrs [ "x86_64-linux" "aarch64-darwin" ] (
+        system:
+        import nixpkgs {
+          inherit system;
+          config.allowUnfree = true;
+        }
+      );
+      perSystem = f: lib.mapAttrs (_: f) pkgsBySystem;
+      systemOf = pkgs: pkgs.stdenv.hostPlatform.system;
+
+      templates = import ./templates { inherit lib; };
+    in
+    {
+      nixosConfigurations = lib.mapAttrs nixosHost {
+        rodat = ./hosts/wsl.nix;
+        beelink = ./hosts/beelink;
+      };
+
+      darwinConfigurations = lib.genAttrs [ "studio" "mini" ] darwinHost;
+
+      homeConfigurations.sandbox = home-manager.lib.homeManagerConfiguration {
+        pkgs = pkgsBySystem.x86_64-linux;
+        extraSpecialArgs = { inherit inputs; };
+        modules = [ ./hosts/sandbox/home.nix ];
+      };
+
+      packages = perSystem (
+        pkgs:
+        import ./packages.nix { inherit inputs pkgs; }
+        // lib.optionalAttrs (systemOf pkgs == "x86_64-linux") {
+          sandbox-image = import ./hosts/sandbox/image.nix {
+            inherit inputs pkgs;
+            home = self.homeConfigurations.sandbox;
+          };
+        }
+      );
+
+      checks =
+        let
+          packageChecks = perSystem (
+            pkgs:
+            lib.mapAttrs' (name: lib.nameValuePair "package-${name}") (
+              removeAttrs self.packages.${systemOf pkgs} [ "sandbox-image" ]
+            )
+            // {
+              templates-agents-md = templates.agentsCheck pkgs;
+            }
+          );
+
+          configurationChecks =
+            prefix: build: configurations:
+            lib.mapAttrsToList (name: configuration: {
+              ${systemOf configuration.pkgs}."${prefix}-${name}" = build configuration;
+            }) configurations;
+
+          systemClosure = configuration: configuration.config.system.build.toplevel;
+          homeGeneration = configuration: configuration.activationPackage;
+        in
+        lib.foldl' lib.recursiveUpdate packageChecks (
+          configurationChecks "nixos" systemClosure self.nixosConfigurations
+          ++ configurationChecks "darwin" systemClosure self.darwinConfigurations
+          ++ configurationChecks "home" homeGeneration self.homeConfigurations
+        );
+
+      formatter = perSystem (
+        pkgs:
+        pkgs.nixfmt-tree.override {
+          settings.global.excludes = [ "templates/bun/bun.nix" ];
+        }
+      );
+
+      inherit (templates) templates;
+
+      homeManagerModules.mise = ./modules/home/mise.nix;
+    };
 }

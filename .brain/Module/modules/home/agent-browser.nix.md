@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: agent-browser
 name: modules/home/agent-browser.nix
 status: removed
 CONFIGURES:

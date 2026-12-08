@@ -1,12 +1,12 @@
 ---
 type: Learning
-confirmed: 2026-12-03
+confirmed: 2026-12-08
 kind: Convention
 name: conv-ci-from-checks
 status: current
 title: CI takes its list from the flake checks; never hard-code configurations
 ABOUT:
-  - "[[Module/modules/flake/checks.nix]]"
+  - "[[Module/flake.nix]]"
   - "[[Workflow/build]]"
 RECORDED_IN:
   - "[[Document/agents-md]]"
@@ -14,4 +14,4 @@ TAGGED:
   - "[[Topic/ci]]"
 ---
 
-checks are generated from nixosConfigurations, darwinConfigurations and homeConfigurations, so a new host or machine entry is built and cached without editing build.yml.
+flake.nix generates checks from nixosConfigurations, darwinConfigurations, homeConfigurations and packages, so a new host or package is built and cached without editing build.yml.

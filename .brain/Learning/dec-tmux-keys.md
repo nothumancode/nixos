@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-02
 kind: Decision
 name: dec-tmux-keys
-status: current
+status: superseded
 title: tmux prefix Ctrl+a; no Alt bindings; agents not auto-restarted
 ABOUT:
   - "[[Module/modules/home/tmux/default.nix]]"

@@ -2,7 +2,7 @@
 type: Host
 name: mini
 output: darwinConfigurations.mini
-path: hosts/mini
+path: modules/darwin.nix
 platform: nix-darwin
 rebuild: nh darwin switch
 status: evaluates; never built or switched
@@ -18,4 +18,4 @@ USES_PROFILE:
   - "[[Profile/darwin.base]]"
 ---
 
-Mac mini via nix-darwin; same as studio apart from its name.
+Mac mini via nix-darwin; the same modules/darwin.nix as studio, apart from its name.

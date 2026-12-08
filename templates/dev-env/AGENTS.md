@@ -102,3 +102,9 @@ In `flake.nix`:
   `process-compose` from nixpkgs.
 - `checks`: everything `nix flake check` must build or run. Add the project's
   tests and lints as derivations.
+- `flake.nix` has no comments; this section explains it. Its nixpkgs is
+  nixpkgs-unstable from the channel's tarball: updated once Hydra has built
+  it, served from the NixOS CDN, and fetched without GitHub's rate limits.
+- `shellHook` runs each time the shell starts: keep it quick, quiet and safe
+  to repeat. Each command is checked by shellcheck when it builds, and
+  `checks` builds every command and the dev shell's tools.

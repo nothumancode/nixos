@@ -88,3 +88,7 @@ with empty `packages` and `checks` and a dev shell with no tools yet. Replace
 the placeholder name `example` (the flake's `description`), then add what the
 project needs. Keep this section current: what the project is, and how to
 build, test and run it.
+
+- `flake.nix` has no comments; this section explains it. Its nixpkgs is
+  nixpkgs-unstable from the channel's tarball: updated once Hydra has built
+  it, served from the NixOS CDN, and fetched without GitHub's rate limits.

@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: rex
 name: modules/home/rex.nix
 status: committed
 CONFIGURES:

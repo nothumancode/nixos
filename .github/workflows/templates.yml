@@ -1,11 +1,7 @@
-# Tests the flake templates (templates/, modules/flake/templates.nix) the way
-# people use them, on Ubuntu (x86_64-linux) and macOS (aarch64-darwin):
-#
-# - Every project template: `nix flake new` into an empty directory, then
-#   `nix flake check` (build, tests, lints, formatting) and every dev shell.
-# - The module template: copied into this flake as modules/example.nix, then
-#   every NixOS host or Mac evaluates with it enabled, Home Manager part
-#   included.
+# Tests the flake templates (templates/) the way people use them, on Ubuntu
+# (x86_64-linux) and macOS (aarch64-darwin): `nix flake new` into an empty
+# directory, then `nix flake check` (build, tests, lints, formatting) and every
+# dev shell.
 #
 # The templates ship no flake.lock, so a new project locks the latest inputs.
 # The weekly run catches an upstream change that breaks a fresh project before
@@ -18,14 +14,12 @@ on:
     branches: [main]
     paths:
       - templates/**
-      - modules/flake/templates.nix
-      - modules/binary-caches/_caches.nix
+      - modules/caches.nix
       - .github/workflows/templates.yml
   pull_request:
     paths:
       - templates/**
-      - modules/flake/templates.nix
-      - modules/binary-caches/_caches.nix
+      - modules/caches.nix
       - .github/workflows/templates.yml
   schedule:
     - cron: "23 4 * * 1"
@@ -56,9 +50,9 @@ jobs:
           set -euo pipefail
           repo=$PWD
           system=$(nix eval --impure --raw --expr builtins.currentSystem)
-          # `default` is another name for `generic`; `module` is no project.
+          # `default` is another name for `generic`.
           names=$(nix eval --json .#templates --apply builtins.attrNames \
-            | jq -r '.[] | select(. != "default" and . != "module")')
+            | jq -r '.[] | select(. != "default")')
 
           for name in $names; do
             echo "::group::$name"
@@ -75,69 +69,5 @@ jobs:
               nix develop ".#$shell" --command true
             done
             cd "$repo"
-            echo "::endgroup::"
-          done
-
-  module:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-latest
-            configurations: nixosConfigurations
-          - runner: macos-latest
-            configurations: darwinConfigurations
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: ./.github/actions/setup-nix
-
-      # As a person adds a feature: the file under modules/, `git add -N`, and
-      # the HM part listed by a profile (here added to every user directly).
-      # Each host must still evaluate, with hello installed system-wide and
-      # for every Home Manager user.
-      - name: Evaluate every host with the module template
-        env:
-          CONFIGURATIONS: ${{ matrix.configurations }}
-        run: |
-          set -euo pipefail
-          cp templates/module/example.nix modules/example.nix
-          git add -N modules/example.nix
-          system=$(nix eval --impure --raw --expr builtins.currentSystem)
-          nix eval --raw ".#packages.$system.example.name"
-          echo
-
-          for host in $(nix eval --json ".#$CONFIGURATIONS" --apply builtins.attrNames | jq -r '.[]'); do
-            echo "::group::$host"
-            # shellcheck disable=SC2016 # ${...} is Nix interpolation
-            HOST=$host nix eval --impure --raw --expr '
-              let
-                f = builtins.getFlake (toString ./.);
-                sys = f.${builtins.getEnv "CONFIGURATIONS"}.${builtins.getEnv "HOST"}.extendModules {
-                  modules = [
-                    (
-                      { lib, options, ... }:
-                      {
-                        # Under config: the names of this module must not
-                        # depend on options.
-                        config = lib.mkMerge [
-                          { example.enable = true; }
-                          (lib.optionalAttrs (options ? home-manager) {
-                            home-manager.sharedModules = [ f.modules.homeManager.example ];
-                          })
-                        ];
-                      }
-                    )
-                  ];
-                };
-                has = l: builtins.any (p: (p.pname or "") == "hello") l;
-                users = builtins.attrValues (sys.config.home-manager.users or { });
-              in
-              assert has sys.config.environment.systemPackages;
-              assert builtins.all (u: has u.home.packages) users;
-              "${sys.config.system.build.toplevel.drvPath} (${toString (builtins.length users)} Home Manager users)\n"
-            '
             echo "::endgroup::"
           done

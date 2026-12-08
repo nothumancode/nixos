@@ -2,9 +2,8 @@
 type: Module
 classes:
   - homeManager
-feature: secrets
 name: modules/home/secrets.nix
-status: committed
+status: removed 2026-12-08; now in modules/home/machine.nix
 CONFIGURES:
   - "[[Tool/age]]"
   - "[[Tool/fnox]]"

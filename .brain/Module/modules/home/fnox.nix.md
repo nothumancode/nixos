@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: fnox
 name: modules/home/fnox.nix
 run: nix run .#fnox
 status: uncommitted (2026-12-03)

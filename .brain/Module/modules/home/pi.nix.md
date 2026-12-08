@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: pi
 name: modules/home/pi.nix
 run: nix run .#pi
 status: committed

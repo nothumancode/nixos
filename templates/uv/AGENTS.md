@@ -114,3 +114,22 @@ it.
   in `flake.nix`, as https://pyproject-nix.github.io/uv2nix/overriding/ and
   https://pyproject-nix.github.io/pyproject.nix/builders/overriding.html
   describe.
+- `flake.nix` has no comments; this section explains it. Its nixpkgs is
+  nixpkgs-unstable from the channel's tarball: updated once Hydra has built
+  it, served from the NixOS CDN, and fetched without GitHub's rate limits.
+- nixpkgs-python has every CPython release, prebuilt in the
+  nixpkgs-python.cachix.org binary cache. Its builds are of the nixpkgs it
+  pins, so it doesn't follow ours. Without the cache Nix compiles CPython,
+  which takes minutes. Machines with `github:nothumancode/nixos` trust the
+  cache already; elsewhere, add to `nix.conf`:
+  `extra-substituters = https://nixpkgs-python.cachix.org` and
+  `extra-trusted-public-keys = nixpkgs-python.cachix.org-1:hxjI7pFxTyuTHn2NkvWCrAUcNZLNS3ZAvfYNuYifcEU=`.
+- Python and everything loaded into it come from the nixpkgs that
+  nixpkgs-python pins: a library from a newer nixpkgs could need a newer
+  glibc than the interpreter has. Tools that only run beside it (uv, ruff)
+  come from ours. In the impure shell, prebuilt wheels find the C++ runtime
+  and zlib through `LD_LIBRARY_PATH`, from the interpreter's nixpkgs.
+- The project's name in `flake.nix` is spelled as `uv.lock` and the package
+  set spell it (normalized, PEP 503): `My_App` is `my-app`.
+- `packages.default` is the application alone: the project's scripts,
+  without the virtualenv's own python and activation scripts.

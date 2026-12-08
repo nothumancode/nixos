@@ -106,3 +106,10 @@ project is, and how to build, test and run it.
 - Each check is a crane derivation in `flake.nix` that reuses the built
   dependencies (`cargoArtifacts`). crane has more, such as `cargoNextest`,
   `cargoDoc`, `cargoAudit` and `cargoDeny`.
+- `flake.nix` has no comments; this section explains it. Its nixpkgs is
+  nixpkgs-unstable from the channel's tarball: updated once Hydra has built
+  it, served from the NixOS CDN, and fetched without GitHub's rate limits.
+- `commonArgs` is what every cargo derivation shares. Its source holds only
+  Cargo files and Rust sources, so other changes rebuild nothing.
+  `cargoArtifacts` is the dependencies alone, built once.
+- The package doesn't run tests (`doCheck = false`); `checks.test` does.

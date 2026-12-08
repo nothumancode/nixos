@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: cachix
 name: modules/home/cachix.nix
 status: committed
 CONFIGURES:

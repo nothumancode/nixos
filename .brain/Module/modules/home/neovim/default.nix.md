@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: neovim
 name: modules/home/neovim/default.nix
 run: nix run .#neovim
 status: committed

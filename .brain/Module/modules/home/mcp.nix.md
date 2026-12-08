@@ -2,9 +2,8 @@
 type: Module
 classes:
   - homeManager
-feature: mcp
 name: modules/home/mcp.nix
-status: committed
+status: removed 2026-12-08; now in modules/home/claude.nix
 CONFIGURES:
   - "[[Tool/radius]]"
 NEEDS_SECRET:

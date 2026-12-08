@@ -20,4 +20,4 @@ USES_PROFILE:
   - "[[Profile/homeManager.core]]"
 ---
 
-homeManager.core only, as root, pre-activated at build time (home-files linked as Home Manager would). Neovim language tools off. Published as ghcr.io/nothumancode/sandbox:<commit> and :latest. Secrets come from the platform as env vars.
+modules/home/core.nix only, as root (hosts/sandbox/home.nix), pre-activated at build time (home-files linked as Home Manager would). Neovim language tools off. Published as ghcr.io/nothumancode/sandbox:<commit> and :latest. Secrets come from the platform as env vars.

@@ -4,9 +4,8 @@ classes:
   - nixos
   - darwin
   - homeManager
-feature: nh
 name: modules/nh.nix
-status: committed
+status: removed 2026-12-08; now in modules/common.nix
 CONFIGURES:
   - "[[Tool/nh]]"
 ---
