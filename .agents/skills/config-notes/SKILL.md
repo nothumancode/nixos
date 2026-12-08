@@ -354,9 +354,17 @@ secrets move to fnox.
   channel name, and `--` also ends the flag's list of values for claude.
 - pi's npm packages are pinned and fetched by Nix. pi loads a local path in
   place, so it installs nothing at start (that took 16 s in a fresh sandbox)
-  and every machine runs the same versions. None has dependencies of its
-  own; pi provides their peer dependencies. To update one, change `version`
-  and `integrity` (`npm view <name>@<version> dist.integrity`).
+  and every machine runs the same versions. pi provides their peer
+  dependencies (its own packages and `typebox`) but nothing else, so a
+  runtime `dependency` of a package goes in its `dependencies` list, pinned
+  the same way and unpacked into the package's `node_modules`. That only
+  works for a dependency with no dependencies of its own; one with a tree
+  needs `buildNpmPackage` and a lock, as `agent-telemetry` does. Without
+  it pi stops at start with "Cannot find module" (pi-open-tui 0.4.10 needs
+  `diff`, jsdiff; `extraPackages` only puts programs on `PATH`). To update
+  one, change `version` and `integrity` (`npm view <name>@<version>
+  dist.integrity`), and check its `dependencies` in that version's
+  `package.json`.
 - pi's Radius MCP server signs in through pi's radius provider
   (`auth.provider`): the stored `/login radius` first, otherwise
   `RADIUS_API_KEY`. With neither, pi asks to sign in. Nothing needs the

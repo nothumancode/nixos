@@ -7,22 +7,36 @@
 let
   piCodingAgent = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.pi;
 
-  fetchPiPackage =
+  npmBaseName = name: lib.last (lib.splitString "/" name);
+
+  fetchNpmTarball =
     {
       name,
       version,
       integrity,
     }:
+    pkgs.fetchurl {
+      url = "https://registry.npmjs.org/${name}/-/${npmBaseName name}-${version}.tgz";
+      hash = integrity;
+    };
+
+  fetchPiPackage =
+    {
+      name,
+      version,
+      integrity,
+      dependencies ? [ ],
+    }:
     let
-      base = lib.last (lib.splitString "/" name);
-      tarball = pkgs.fetchurl {
-        url = "https://registry.npmjs.org/${name}/-/${base}-${version}.tgz";
-        hash = integrity;
-      };
+      unpackDependency = dependency: ''
+        mkdir -p $out/node_modules/${dependency.name}
+        tar -xzf ${fetchNpmTarball dependency} -C $out/node_modules/${dependency.name} --strip-components=1
+      '';
     in
-    pkgs.runCommand "pi-package-${base}-${version}" { } ''
+    pkgs.runCommand "pi-package-${npmBaseName name}-${version}" { } ''
       mkdir $out
-      tar -xzf ${tarball} -C $out --strip-components=1
+      tar -xzf ${fetchNpmTarball { inherit name version integrity; }} -C $out --strip-components=1
+      ${lib.concatMapStrings unpackDependency dependencies}
     '';
 
   pinnedPiPackages = map fetchPiPackage [
@@ -30,6 +44,13 @@ let
       name = "pi-open-tui";
       version = "0.4.10";
       integrity = "sha512-feKaxcrfnVlAI0a6nU3NexBTEdE29pCmrDFv4c5JUhC+GZ20iGcR4d3X/MV72SuCUsQyNjYpegDQaNq17QrfTQ==";
+      dependencies = [
+        {
+          name = "diff";
+          version = "9.0.0";
+          integrity = "sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw==";
+        }
+      ];
     }
     {
       name = "@nothumanwork/pi-worktree";
