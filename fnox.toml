@@ -5,6 +5,13 @@ default_provider = "doppler"
 enabled = true
 idle_timeout = "24h"
 
+[providers.gcp-kms]
+type = "gcp-kms"
+project = "default-rodat"
+keyring = "sops"
+key = "sops-key"
+location = "global"
+
 [providers.doppler]
 type = "doppler"
 project = "default"
@@ -67,3 +74,4 @@ GH_TOKEN = { value = "GITHUB_TOKEN" }
 CACHIX_AUTH_TOKEN = { value = "CACHIX_AUTH_TOKEN" }
 OPENROUTER_API_KEY = { value = "OPENROUTER_API_KEY" }
 RADIUS_API_KEY = { value = "RADIUS_API_KEY" }
+LOGFIRE_TOKEN= { provider = "gcp-kms", value = "CiQATNIwQRlLPpILN3in1lIpc7f4uUA4OMUsvKRws8ADKC6VH7wShQEA9f5M8fTrXe8RoAo9RDcZ1LusLGPCCNMNqcsxky6B/Txdkn0qRoD1skVR3NeJ6oDsQvMVXw6EezlQ536fKPU5Qh2QjconCMGsLslrjdoidUIJGTu0I7pEHAzZ5zG0uMN6/bGDN1lnjtGOGYPpu4cQv7OMxRIWhKLXZV5ogzYcHUb5jgtR" }

@@ -91,6 +91,25 @@ let
     idleCompaction = true;
     precomputeCompactionEnabled = true;
   };
+  telemetryDefaults = {
+    env = {
+      CLAUDE_CODE_ENABLE_TELEMETRY = "1";
+      CLAUDE_CODE_ENHANCED_TELEMETRY_BETA = "1";
+      OTEL_TRACES_EXPORTER = "otlp";
+      OTEL_METRICS_EXPORTER = "otlp";
+      OTEL_LOGS_EXPORTER = "otlp";
+      OTEL_EXPORTER_OTLP_PROTOCOL = "http/protobuf";
+      OTEL_EXPORTER_OTLP_ENDPOINT = "https://logfire-eu.pydantic.dev";
+      OTEL_LOG_USER_PROMPTS = "1";
+      OTEL_LOG_ASSISTANT_RESPONSES = "1";
+      OTEL_LOG_TOOL_DETAILS = "1";
+      OTEL_LOG_TOOL_CONTENT = "1";
+      OTEL_SERVICE_NAME = "claude-code";
+      OTEL_RESOURCE_INCLUDE_HOST = "1";
+      OTEL_METRICS_INCLUDE_REPOSITORY = "true";
+    };
+    otelHeadersHelper = "${lib.getExe pkgs.jq} -nc '{Authorization: env.LOGFIRE_TOKEN}'";
+  };
 in
 {
   programs.mcp = {
@@ -115,6 +134,7 @@ in
       pluginDefaults
       cachingDefaults
       compactionDefaults
+      telemetryDefaults
     ];
     skills.brief-me = "${inputs.agent-skills}/skills/brief-me";
   };

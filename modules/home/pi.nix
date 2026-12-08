@@ -24,6 +24,7 @@ let
       mkdir $out
       tar -xzf ${tarball} -C $out --strip-components=1
     '';
+
   pinnedPiPackages = map fetchPiPackage [
     {
       name = "@nothumanwork/pi-worktree";
@@ -34,6 +35,11 @@ let
       name = "@nothumanwork/pi-idle-compaction";
       version = "0.1.0";
       integrity = "sha512-BSbpdZUa4PKEdsndDDlY9Wj8FVA8EZ6Fv+5XHrME3kC18nrrTH4LC3tfX1ViPDt1GWDSdseN2fz0dsCCxC3aYg==";
+    }
+    {
+      name = "@desek/pi-opentelemetry";
+      version = "0.1.1";
+      integrity = "sha512-JV2Nq47N93b56QlSKdB9WCeSn+turReQE5qYecTXgbJhbvKK34/YYIeRYh49ZhYOf0Rf/IScdMyvUoN43dmWZA==";
     }
   ];
 
@@ -59,12 +65,14 @@ let
       "radius/gemini-4-neon" = "high";
     };
   };
+
   behaviourDefaults = {
     transport = "auto";
     defaultProjectTrust = "always";
     defaultTools = [ "+codemode" ];
     enableInstallTelemetry = false;
   };
+
   tuiDefaults = {
     quietStartup = true;
     collapseChangelog = true;
@@ -72,6 +80,7 @@ let
     showCacheMissNotices = true;
     terminal.showTerminalProgress = true;
   };
+
   extensionDefaults = {
     packages = map toString pinnedPiPackages;
     skills = [
@@ -79,6 +88,7 @@ let
       "${inputs.agent-skills}/plugins"
     ];
   };
+
   compactionDefaults = {
     compaction.enabled = false;
     idleCompaction = {
