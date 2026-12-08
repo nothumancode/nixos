@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: doppler
 name: modules/home/doppler.nix
 CONFIGURES:
   - "[[Tool/doppler]]"

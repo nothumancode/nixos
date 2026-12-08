@@ -3,9 +3,8 @@ type: Module
 classes:
   - nixos
   - darwin
-feature: user
 name: modules/user.nix
-status: committed
+status: removed 2026-12-08; now in modules/common.nix
 CONFIGURES:
   - "[[Tool/home-manager]]"
 ---

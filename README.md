@@ -1,121 +1,81 @@
 # nixos
 
-NixOS, nix-darwin and Home Manager configuration for rodat. The same Home
-Manager setup runs on NixOS hosts (including NixOS-WSL), on the Macs through
-nix-darwin, and standalone on any other Linux distribution with Nix.
+NixOS, nix-darwin and Home Manager configuration for rodat. One Home Manager
+setup runs inside NixOS (including NixOS-WSL) and inside nix-darwin on the
+Macs.
 
 ## Layout
 
-The flake follows the [dendritic pattern](https://github.com/mightyiam/dendritic):
-every `.nix` file under `hosts/` and `modules/` is a
-[flake-parts](https://flake.parts) module, imported automatically by
-[import-tree](https://github.com/denful/import-tree). Paths with a part starting
-with `_` are skipped; those are plain Nix, such as data. A file holds one feature
-and configures it for every kind of machine it applies to, as
-`flake.modules.<class>.<name>` (classes `nixos`, `darwin`, `homeManager`). Several
-files can add to the same name, and their parts merge. Hosts pick modules by
-name. Modules get flake inputs from the file they're in, not from `specialArgs`.
+A plain flake: `flake.nix` lists every machine and every output, and each
+module is imported by name. There is no flake-parts and no automatic import.
+The `.nix` files carry no comments: the reasons behind their settings are in
+[config-notes](.agents/skills/config-notes/SKILL.md), one section per file,
+which coding agents read before changing a file and answer from when asked.
 
 ```
-flake.nix               inputs; outputs are everything under hosts/ and modules/
-hosts/wsl/              nixosConfigurations.rodat, NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
+flake.nix               inputs, the machines, packages, checks, templates
+hosts/wsl.nix           nixosConfigurations.rodat, NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
 hosts/beelink/          nixosConfigurations.beelink, a NixOS desktop whose user is tomas
-hosts/studio/, hosts/mini/   darwinConfigurations: the Mac Studio and Mac mini (aarch64-darwin)
-hosts/linux/            homeConfigurations for Linux without NixOS
 hosts/sandbox/          the sandbox image for Modal and Vercel; see Sandboxes below
-modules/base.nix        nixos.base and darwin.base, the profiles every NixOS host and Mac starts from
-modules/user.nix        the user (`user`, rodat unless the host sets it), with Home Manager (homeManager.machine) on NixOS and the Macs
-modules/nix.nix, nh.nix, fonts.nix   Nix itself, nh and `rebuild`, fonts: on NixOS, the Macs and other Linux
-modules/docker.nix      Docker Engine on NixOS
-modules/1password.nix   the 1Password CLI, op: Windows' op.exe on WSL, nixpkgs' elsewhere
-modules/zscaler/        opt-in trust for the Zscaler root CA (`zscaler.enable`), system and Home Manager
-modules/binary-caches/  the binary caches every machine pulls from; see Binary caches below
-modules/home/core.nix   homeManager.core, the portable part: bash and zsh, git/gh, Neovim, tmux, Claude, Codex, pi, wit, fnox, dotenvx, relate, CLI tools
-modules/home/machine.nix   homeManager.machine, every machine: core plus secrets, Doppler CLI, mise, cache-push, gcloud, Rex, cns
-modules/home/standalone.nix   homeManager.standalone, only for Linux without NixOS
-modules/home/           one Home Manager feature per file (homeManager.tmux, .neovim, .pi, ...)
-modules/flake/          the flake's systems, formatter, checks and templates
-templates/              flake templates for new projects and new features; see Templates below
-pkgs/                   packages nixpkgs lacks or lags on (fnox, relate: upstream's release binaries; dotenvx: upstream's, built with our features and mirrored to a release here; mcpfs: built from source), each also `nix run .#<name>` and updated by its `update.sh`
+modules/common.nix      NixOS hosts and the Macs: Nix, binary caches, nh and `rebuild`, fonts, the user's Home Manager config
+modules/nixos.nix       every NixOS host: common.nix, the user, Docker, Nix daemon limits
+modules/darwin.nix      the Macs (darwinConfigurations.studio and .mini), which differ only in name
+modules/zscaler/        opt-in trust for the Zscaler root CA on NixOS (`zscaler.enable`)
+modules/caches.nix      the binary caches every machine pulls from; see Binary caches below
+modules/home/core.nix   the portable part: bash and zsh, git/gh, Neovim, Claude Code, Codex, pi, wit, fnox, relate, direnv, CLI tools
+modules/home/machine.nix   every machine: core plus secrets, cache-push, gcloud, Doppler, mise, Rex, cns
+modules/home/           one Home Manager module per feature (claude.nix, pi.nix, neovim/, ...), imported by core.nix or machine.nix
+packages.nix            `nix run .#<name>`: the agents with this config, fnox and relate
+pkgs/                   programs nixpkgs lags on (fnox, relate: upstream's release binaries), each updated by its `update.sh`
+templates/              flake templates for new projects; see Templates below
 fnox.toml               global fnox config and encrypted secrets; see Secrets below
-.agents/skills/         instructions for coding agents (also linked from .claude/skills/)
+.agents/skills/         instructions for coding agents (also linked from .claude/skills/): config-notes, machine-setup, knowledge
 .brain/                 what agents learned that the code doesn't show: a Relate knowledge graph as markdown notes; see AGENTS.md
 .github/workflows/      CI: builds every configuration and pushes it to the binary cache, tests the templates
 ```
 
-The Home Manager modules are also outputs of the flake, so another flake can
-use one on its own: `imports = [ inputs.nixos.modules.homeManager.tmux ];`.
-Most work anywhere. `machine` and the modules in it need this repo's secrets and
-logins. Import each module once, because `core` already includes its features.
+The config holds what every machine needs whatever the project: shells, git,
+the editor, the agents, secrets and Nix. A project's own toolchain and tools
+(Bun, Rust, devenv, dotenvx, ...) come from its dev shell, which direnv loads
+when you `cd` in; the [templates](#templates) set one up. For a tool you need
+once: `nix run nixpkgs#<tool>`.
 
-To add a [Relate guide](https://relatedb.ai/skills/) to an agent, call
-`inputs.nixos.lib.relateSkill pkgs "<skill-name>"`. It returns a directory
-containing `SKILL.md` and its references. For example, in Home Manager:
+`modules/home/relate.nix` installs the [Relate](https://relatedb.ai) CLI and
+gives Claude Code, Codex and pi its skills: the one bundled in the binary and
+four [task guides](https://relatedb.ai/skills/) (agent memory, GraphRAG, schema
+design, query tuning), pinned in `pkgs/relate/skills.json`.
 
-```nix
-programs.codex.skills.relate-migrate-from-vector-search =
-  inputs.nixos.lib.relateSkill pkgs "relate-migrate-from-vector-search";
-```
+mise is installed by upstream's native installers
+([bash](https://mise.run/bash), [zsh](https://mise.run/zsh)), which Home Manager
+runs when the binary or a shell's hook is missing. The first activation needs
+network access. They write `~/.local/bin/mise` and a writable `.bashrc` and
+`.zshrc` under `$XDG_STATE_HOME/mise-installer` (normally
+`~/.local/state/mise-installer`). The managed `~/.bashrc` and `~/.zshrc` source
+them; opening a shell never runs the installer. Another flake's Home Manager
+can use the module alone: `imports = [ inputs.nixos.homeManagerModules.mise ];`
+with this repo as the input `nixos`.
 
-| Skill | Use it for |
-| --- | --- |
-| `relate-agent-memory` | Long-term memory with provenance and two time axes |
-| `relate-graphrag` | Fusing vector and full-text retrieval by reciprocal rank, followed by a graph hop |
-| `relate-schema-design` | Labels, relationships, constraints, indexes and schema discovery |
-| `relate-query-tuning` | Reading EXPLAIN/PROFILE plans and fixing index and traversal issues |
-| `relate-migrate-from-vector-search` | Moving records and embeddings and verifying nothing was lost |
-
-The [CLI bundle](https://relatedb.ai/docs/guides/agents/install-the-skill/#install-a-task-skill)
-is one skill named `relate`; it does not contain the five task guides.
-`relateSkill pkgs "relate"` takes that bundle from the packaged binary. The
-five guides come from the website, pinned in `pkgs/relate/skills.json`.
-
-`homeManager.relate` installs the CLI and gives each enabled harness (Claude
-Code, Codex and pi) the same skills: the bundle, agent memory, GraphRAG, schema
-design and query tuning. Migration stays opt-in. The standalone harness modules
-and their `nix run` packages do not install Relate or any Relate skills.
-
-To use mise alone, add this repo as a flake input named `nixos`, then choose
-one import:
-
-- **Home Manager:** `imports = [ inputs.nixos.homeManagerModules.mise ];` in the user's configuration.
-- **Dendritic flake-parts:** `imports = [ inputs.nixos.flakeModules.mise ];` in a flake-parts module.
-  This registers `config.flake.modules.homeManager.mise`; include that in the desired Home Manager profile.
-
-On machines, Home Manager runs the native mise installers
-([bash](https://mise.run/bash), [zsh](https://mise.run/zsh)) when the binary or
-a shell's hook is missing. The first activation needs network access. The
-installers write `~/.local/bin/mise` and a writable `.bashrc` and `.zshrc` under
-`$XDG_STATE_HOME/mise-installer` (normally `~/.local/state/mise-installer`).
-The managed `~/.bashrc` and `~/.zshrc` source them; opening a shell never runs
-the installer.
-
-Claude Code, Codex, pi, Neovim and tmux also run with this config without installing
+Claude Code, Codex and pi also run with this config without installing
 anything, here or on any machine with Nix:
 
 ```sh
 nix run .#claude -- <args>    # elsewhere: nix run github:nothumancode/nixos#claude -- <args>
 nix run .#codex -- <args>     # elsewhere: nix run github:nothumancode/nixos#codex -- <args>
 nix run .#pi -- <args>        # elsewhere: nix run github:nothumancode/nixos#pi -- <args>
-nix run .#neovim -- <file>    # elsewhere: nix run github:nothumancode/nixos#neovim -- <file>
-nix run .#tmux -- <args>      # elsewhere: nix run github:nothumancode/nixos#tmux -- <args>
 ```
 
-They leave your own config alone. Claude Code and pi keep their directories in
-`~/.local/state/nix-run/claude` and `~/.local/state/nix-run/pi`, so sign in
-again there (`/login`, or the providers' API keys). Codex likewise keeps its login
-and sessions in `~/.local/state/nix-run/codex`, separate from `~/.codex`. Neovim skips
-`~/.config/nvim`. tmux runs its own server (`tmux -L nix-run`) and saves
-sessions in `~/.local/state/nix-run/tmux`. `modules/flake/home-packages.nix`
-turns a Home Manager module into such a package, says which modules have none
-and why, and CI caches each one.
+They leave your own config alone: each keeps its directory in
+`~/.local/state/nix-run/<name>`, apart from `~/.claude`, `~/.codex` and
+`~/.pi/agent`, so sign in again there (`/login`, or the providers' API keys).
+`nix run .#fnox` and `nix run .#relate` run upstream's current releases.
+`packages.nix` defines them all, and CI caches each one.
 
 After the first switch, `rebuild` applies changes: `nh os switch` on NixOS,
-`nh darwin switch` on the Macs, `nh home switch` elsewhere. Then `cache-push` uploads the result to our binary
-cache. The checkout is expected at `~/nixos`. Once a week `nh clean` deletes
-old generations (keeping the last 5 and the last 14 days'), collects garbage and
-deduplicates the store; GC roots such as `result` links and direnv's dev shells
-stay (`modules/nh.nix`).
+`nh darwin switch` on the Macs. Then `cache-push` uploads the result to our
+binary cache. The checkout is expected at `~/nixos`. Once a week `nh clean`
+deletes old generations (keeping the last 5 and the last 14 days'), collects
+garbage and deduplicates the store; GC roots such as `result` links and
+direnv's dev shells stay (`modules/common.nix`).
 
 ## Set up a machine
 
@@ -179,22 +139,21 @@ with `-c`. For example: `TOKEN="$(dg TOKEN -c dev)" my-command`.
 
 ## Binary caches
 
-Every machine pulls from the caches in `modules/binary-caches/_caches.nix`: numtide's
+Every machine pulls from the caches in `modules/caches.nix`: numtide's
 (Claude Code and pi), nixpkgs-python's (CPython for the uv template) and our own public Cachix cache,
-[nixos-rodat.cachix.org](https://nixos-rodat.cachix.org). NixOS hosts and Macs
-get them from the config. Other distros need them in `/etc/nix/nix.conf`, which
-`machine-setup` handles. Add new caches to that file only, and don't use
+[nixos-rodat.cachix.org](https://nixos-rodat.cachix.org), which the config puts
+in the system's `nix.conf`. Add new caches to that file only, and don't use
 `cachix use`.
 
 After every `rebuild`, run `cache-push`. It uploads the running NixOS or
-nix-darwin system (otherwise the current Home Manager generation) with everything it
-needs, except what nixos-rodat or cache.nixos.org already has.
+nix-darwin system with everything it needs, except what nixos-rodat or
+cache.nixos.org already has.
 `cache-push ./result` pushes other builds. It authenticates with
 `CACHIX_AUTH_TOKEN` from the environment or, if unset, from the global fnox config.
 
 CI (`.github/workflows/build.yml`) does the same on GitHub for every push to
-main and every pull request. It builds each configuration in the flake's
-`checks` on a runner of its system (Ubuntu for x86_64-linux, macOS for
+main and every pull request. It builds each configuration and package in the
+flake's `checks` on a runner of its system (Ubuntu for x86_64-linux, macOS for
 aarch64-darwin), skips any already in the cache, and pushes the rest. It needs the
 repository secret `CACHIX_AUTH_TOKEN`. The cache is public: anyone with a
 store path's hash can download it, including generated config files and Claude
@@ -215,12 +174,11 @@ nix flake new <dir> -t github:nothumancode/nixos#<name>  # into a new one
 | --- | --- |
 | `generic` (the default) | anything: plain nixpkgs, empty outputs, no flake-parts |
 | `dev-env` | a dev shell for a project whose own tools build it, with its commands as Nix packages |
-| `module` | a new feature of this flake (or another dendritic one): NixOS, nix-darwin and optional Home Manager parts in one file |
 | `uv` | Python with uv, on the CPython version in `.python-version` from [nixpkgs-python](https://github.com/cachix/nixpkgs-python), built by uv2nix |
 | `bun` | TypeScript on Bun, built by bun2nix |
 | `rust` | Rust with the toolchain in `rust-toolchain.toml` (rust-overlay), built by crane |
 
-Every template but `module` has an `AGENTS.md` (`CLAUDE.md` links to it). It
+Every template has an `AGENTS.md` (`CLAUDE.md` links to it). It
 tells coding agents to get every tool, toolchain and script through Nix, pure
 where they can. Agents choose the tools, and pure or impure, without asking
 the user. The part before "This project" is the same in each, and the check
@@ -228,21 +186,16 @@ the user. The part before "This project" is the same in each, and the check
 nixpkgs-python's binary cache, which machines on this config already use;
 elsewhere, its `flake.nix` says what to add to `nix.conf`.
 
-For `module`, copy `example.nix` under `modules/` with the feature's name
-instead of using `nix flake init`, which would put it at the top of the repo.
-`.github/workflows/templates.yml` creates a project from every template, runs
-`nix flake check` and each dev shell on Ubuntu and macOS, and evaluates every
-host with the module template enabled. It runs when the templates change and
-weekly, because a new project locks the latest inputs.
+`.github/workflows/templates.yml` creates a project from every template and runs
+`nix flake check` and each dev shell on Ubuntu and macOS. It runs when the
+templates change and weekly, because a new project locks the latest inputs.
 
 ## Sandboxes
 
 `hosts/sandbox` builds an image for Modal and Vercel sandboxes: the portable
-core (bash and zsh, Neovim, tmux, Claude Code, Codex, pi, gh, fnox, Nix) for root, with
+core (bash and zsh, Neovim, Claude Code, Codex, pi, gh, fnox, Nix) for root, with
 Home Manager's files already linked, so a sandbox starts with nothing to
-install or activate. Bun and devenv are installed lazily
-(`modules/home/_lazy.nix`): the image has a small command that fetches the
-program from the binary caches on first use. CI publishes the image on every push to main
+install or activate. Projects bring their own tools with `nix develop`. CI publishes the image on every push to main
 (`.github/workflows/sandbox-image.yml`), tagged with the commit and `latest`.
 Pin the commit tag for reproducible sandboxes.
 

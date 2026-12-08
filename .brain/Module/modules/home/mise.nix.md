@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: mise
 name: modules/home/mise.nix
 status: applied
 CONFIGURES:

@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-02
 kind: Fact
 name: fact-tmux-features
-status: current
+status: superseded
 title: tmux essentials
 ABOUT:
   - "[[Module/modules/home/tmux/default.nix]]"

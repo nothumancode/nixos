@@ -1,6 +1,6 @@
 ---
 type: Learning
-confirmed: 2026-12-07
+confirmed: 2026-12-08
 kind: Decision
 name: dec-remove-agent-browser-and-mise
 status: current
@@ -20,6 +20,6 @@ TAGGED:
   - "[[Topic/packaging]]"
 ---
 
-The user reversed the earlier browser module, standalone packages and managed skill. The old lazy mise launcher was removed too; bun and devenv stay lazy.
+The user reversed the earlier browser module, standalone packages and managed skill. The old lazy mise launcher was removed too.
 
-The user then requested mise again, specifically the native Bash installer as a Nix module. Use machine, not core: it runs at user activation, which the pre-activated sandboxes skip. Keep the upstream-generated Bash hook, not a hardcoded copy.
+The user then requested mise again (2026-12-07), specifically the native Bash installer as a Nix module. It is imported by machine.nix, not core.nix: it runs at user activation, which the pre-activated sandboxes skip. Keep the upstream-generated Bash hook, not a hardcoded copy. Also a flake output on its own, homeManagerModules.mise. It survived the 2026-12-08 tooling cut because it had just been asked for.

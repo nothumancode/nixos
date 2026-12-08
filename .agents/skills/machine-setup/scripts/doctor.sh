@@ -57,6 +57,9 @@ else
   os_name=$(. /etc/os-release 2>/dev/null && echo "${PRETTY_NAME:-unknown}")
 fi
 line info platform "$os_name$($wsl && echo " on WSL (${WSL_DISTRO_NAME:-?})"), $(uname -m), user $USER, host $(hostname)"
+if ! $nixos && ! $darwin; then
+  line warn platform "the config is for NixOS and nix-darwin: it can't be applied on this system"
+fi
 
 # --- Bootstrap ----------------------------------------------------------------
 section Bootstrap
@@ -112,10 +115,9 @@ else
   line todo repo "no checkout at $repo"
 fi
 
-# Does the daemon use every cache in modules/binary-caches/_caches.nix? Checked before
-# the config, because on other distros they should be added before the first
-# switch. The daemon ignores caches from users' own nix.conf.
-caches_file=$repo/modules/binary-caches/_caches.nix
+# Does the daemon use every cache in modules/caches.nix? The daemon ignores
+# caches from users' own nix.conf; the config puts them in /etc/nix/nix.conf.
+caches_file=$repo/modules/caches.nix
 if ! $nix_ok || [[ ! -f $caches_file ]]; then
   line skip binary-caches "needs nix and the repo"
 else
@@ -129,13 +131,11 @@ else
     fi
   done <<<"$caches"
   if [[ -z $caches ]]; then
-    line todo binary-caches "modules/binary-caches/_caches.nix doesn't evaluate"
+    line todo binary-caches "modules/caches.nix doesn't evaluate"
   elif ((${#missing_caches[@]} == 0)); then
     line ok binary-caches "the daemon uses $(cut -d' ' -f1 <<<"$caches" | paste -sd' ')"
-  elif $nixos || $darwin; then
-    line todo binary-caches "/etc/nix/nix.conf lacks ${missing_caches[*]} (the config adds them: rebuild or first switch)"
   else
-    line todo binary-caches "/etc/nix/nix.conf lacks ${missing_caches[*]} (or its key)"
+    line todo binary-caches "/etc/nix/nix.conf lacks ${missing_caches[*]} (the config adds them: rebuild or first switch)"
   fi
 fi
 
@@ -145,29 +145,28 @@ if ! $eval_config; then
   line skip config "--no-eval"
 elif ! $nix_ok || [[ ! -d $repo ]]; then
   line skip config "needs nix and the repo"
+elif ! $nixos && ! $darwin; then
+  line skip config "needs NixOS or macOS"
 else
   if $nixos; then
     names=$(nixf eval --json "$repo#nixosConfigurations" --apply builtins.attrNames 2>/dev/null)
     candidates=()
     for v in "${NH_OS_FLAKE:-}" "${NH_FLAKE:-}"; do [[ $v == *#* ]] && candidates+=("${v##*#}"); done
     candidates+=("$(hostname)")
-    $wsl && candidates+=(rodat) # hosts/wsl; NixOS-WSL's hostname is "nixos"
-  elif $darwin; then
+    $wsl && candidates+=(rodat) # hosts/wsl.nix; NixOS-WSL's hostname is "nixos"
+  else
     names=$(nixf eval --json "$repo#darwinConfigurations" --apply builtins.attrNames 2>/dev/null)
     candidates=()
     for v in "${NH_DARWIN_FLAKE:-}" "${NH_FLAKE:-}"; do [[ $v == *#* ]] && candidates+=("${v##*#}"); done
     candidates+=("$(hostname -s)")
-  else
-    names=$(nixf eval --json "$repo#homeConfigurations" --apply builtins.attrNames 2>/dev/null)
-    candidates=("$USER@$(hostname)" "$USER")
   fi
   name=""
   for c in "${candidates[@]}"; do
     if grep -q "\"$c\"" <<<"$names"; then name=$c; break; fi
   done
   if [[ -z $name ]]; then
-    line todo config "no entry for this machine in hosts/ (tried: ${candidates[*]}; have: $names)"
-  elif $nixos || $darwin; then
+    line todo config "no entry for this machine in flake.nix (tried: ${candidates[*]}; have: $names)"
+  else
     if $darwin; then
       cfg="darwinConfigurations.\"$name\""
       applied=$([[ -e /run/current-system/darwin-version ]] && echo true || echo false)
@@ -186,30 +185,11 @@ else
     else
       line todo config "#$name has never been applied: first switch"
     fi
-  else
-    cfg="homeConfigurations.\"$name\""
-    want_system=$(nixf eval --raw "$repo#$cfg.pkgs.stdenv.hostPlatform.system" 2>/dev/null)
-    this_system=$(nixf eval --impure --raw --expr builtins.currentSystem 2>/dev/null)
-    want=$(nixf eval --raw "$repo#$cfg.activationPackage.outPath" 2>/dev/null)
-    current=$(readlink -f "${XDG_STATE_HOME:-$HOME/.local/state}/home-manager/gcroots/current-home" 2>/dev/null)
-    if [[ $want_system != "$this_system" ]]; then
-      line todo config "entry \"$name\" is for $want_system, this machine is $this_system: add a machine entry"
-    elif [[ -z $want ]]; then
-      line todo config "\"$name\" doesn't evaluate: run \`nix eval '$repo#$cfg.activationPackage'\` for the error"
-    elif [[ $want == "$current" ]]; then
-      line ok config "running \"$name\", matching the repo"
-    elif [[ -n $current ]]; then
-      line todo config "the running generation differs from the repo's \"$name\": rebuild"
-    else
-      line todo config "\"$name\" has never been applied: first switch"
-    fi
   fi
 
-  if [[ -n $cfg ]]; then
-    # nix-darwin has no system-level zscaler option; the Home Manager one counts.
-    zscaler_option=config.zscaler.enable
-    $darwin && zscaler_option="config.home-manager.users.\"$USER\".zscaler.enable"
-    enabled=$(nixf eval "$repo#$cfg.$zscaler_option" 2>/dev/null)
+  # zscaler.enable is a NixOS option (modules/zscaler); nix-darwin has none.
+  if [[ -n $cfg ]] && $nixos; then
+    enabled=$(nixf eval "$repo#$cfg.config.zscaler.enable" 2>/dev/null)
     if $zscaler && [[ $enabled != true ]]; then
       line todo zscaler-config "this network uses Zscaler, but the machine's config doesn't set zscaler.enable"
     elif ! $zscaler && [[ $enabled == true ]]; then
@@ -330,18 +310,13 @@ else
   fi
 fi
 
-if $nixos || $darwin; then
-  running=$(readlink -f /run/current-system 2>/dev/null) running_what="system"
-else
-  running=$(readlink -f "${XDG_STATE_HOME:-$HOME/.local/state}/home-manager/gcroots/current-home" 2>/dev/null)
-  running_what="Home Manager generation"
-fi
+running=$(readlink -f /run/current-system 2>/dev/null)
 if ! $cachix_ok || ! have cache-push || [[ -z $running ]]; then
   line skip cache-push "needs cachix and the config"
 elif limit curl -sf -o /dev/null "$cachix_cache/$(basename "$running" | cut -d- -f1).narinfo"; then
-  line ok cache-push "the running $running_what is in ${cachix_cache#https://}"
+  line ok cache-push "the running system is in ${cachix_cache#https://}"
 else
-  line todo cache-push "the running $running_what isn't in ${cachix_cache#https://} yet"
+  line todo cache-push "the running system isn't in ${cachix_cache#https://} yet"
 fi
 
 if $nixos; then

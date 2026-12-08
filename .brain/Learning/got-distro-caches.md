@@ -3,11 +3,11 @@ type: Learning
 confirmed: 2026-12-03
 kind: Gotcha
 name: got-distro-caches
-status: current
+status: superseded
 title: On other distros, substituters must go in /etc/nix/nix.conf
 ABOUT:
   - "[[Host/linux]]"
-  - "[[Module/modules/binary-caches/default.nix]]"
+  - "[[Module/modules/caches.nix]]"
 RECORDED_IN:
   - "[[Document/skill-machine-setup]]"
 TAGGED:

@@ -11,7 +11,7 @@ if powershell == "" then powershell = "/mnt/c/Windows/System32/WindowsPowerShell
 -- clip.exe guesses the encoding of its input. It's right about ASCII, but
 -- garbles text with no ASCII in it, and keeps a byte-order mark as part of the
 -- text. So anything else goes through PowerShell: about half a second, but
--- exact. tmux's copies (modules/home/tmux/clipboard-copy.sh) do the same.
+-- exact.
 local set = [[[Console]::InputEncoding = [Text.UTF8Encoding]::new($false); Set-Clipboard -Value ([Console]::In.ReadToEnd())]]
 
 local function copy(lines, regtype)

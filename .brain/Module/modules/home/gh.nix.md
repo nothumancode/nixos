@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: gh
 name: modules/home/gh.nix
 status: committed
 CONFIGURES:

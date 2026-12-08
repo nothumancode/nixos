@@ -2,9 +2,8 @@
 type: Module
 classes:
   - homeManager
-feature: direnv
 name: modules/home/direnv.nix
-status: committed
+status: removed 2026-12-08; now in modules/home/core.nix
 CONFIGURES:
   - "[[Tool/direnv]]"
 ---

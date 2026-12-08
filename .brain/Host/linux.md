@@ -2,10 +2,10 @@
 type: Host
 name: linux
 output: homeConfigurations.rodat (+ "<user>@<hostname>" entries)
-path: hosts/linux
+path: ""
 platform: standalone Home Manager
 rebuild: nh home switch
-status: built and cached by CI (check home-rodat)
+status: removed 2026-12-08
 system: x86_64-linux
 title: Other Linux
 PULLS_FROM:
@@ -14,9 +14,6 @@ PULLS_FROM:
   - "[[Cache/nixos-rodat.cachix.org]]"
 RUNS_ON:
   - "[[Tool/home-manager]]"
-USES_PROFILE:
-  - "[[Profile/homeManager.machine]]"
-  - "[[Profile/homeManager.standalone]]"
 ---
 
-Any Linux without NixOS (including another distro on WSL): homeManager.machine + homeManager.standalone. Per-machine entries for other usernames, architectures or zscaler.enable.
+Was standalone Home Manager for any Linux without NixOS (homeConfigurations.rodat). Removed on 2026-12-08: no machine used it, and the config is now NixOS or nix-darwin with Home Manager inside.

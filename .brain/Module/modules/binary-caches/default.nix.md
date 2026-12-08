@@ -3,9 +3,8 @@ type: Module
 classes:
   - nixos
   - darwin
-feature: binary-caches
 name: modules/binary-caches/default.nix
-status: committed
+status: removed 2026-12-08; now in modules/caches.nix
 CONFIGURES:
   - "[[Tool/cachix]]"
 ---

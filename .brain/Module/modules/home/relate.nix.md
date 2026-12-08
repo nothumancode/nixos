@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: relate
 name: modules/home/relate.nix
 run: nix run .#relate
 status: committed

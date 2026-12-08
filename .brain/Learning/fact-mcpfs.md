@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Fact
 name: fact-mcpfs
-status: current
+status: superseded
 title: mcpfs is Linux-only and tracks upstream main
 ABOUT:
   - "[[Module/modules/home/mcpfs.nix]]"

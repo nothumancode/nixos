@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: claude
 name: modules/home/claude.nix
 run: nix run .#claude
 status: committed

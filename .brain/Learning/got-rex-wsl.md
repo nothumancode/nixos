@@ -6,7 +6,7 @@ name: got-rex-wsl
 status: current
 title: "Rex runs on Windows: fonts and setup belong there"
 ABOUT:
-  - "[[Module/modules/fonts.nix]]"
+  - "[[Module/modules/common.nix]]"
   - "[[Module/modules/home/rex.nix]]"
   - "[[Tool/rex]]"
 RECORDED_IN:

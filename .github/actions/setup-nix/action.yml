@@ -1,5 +1,5 @@
 # Installs Nix and points it at the binary caches every machine pulls from
-# (modules/binary-caches/_caches.nix, their only list). Every job that uses Nix
+# (modules/caches.nix, their only list). Every job that uses Nix
 # starts with it, after actions/checkout.
 #
 # The caches go in the runner user's nix.conf, not /etc/nix/nix.conf:
@@ -26,6 +26,6 @@ runs:
       run: |
         mkdir -p "$HOME/.config/nix"
         # shellcheck disable=SC2016 # ${...} is Nix interpolation
-        nix eval --raw -f "$GITHUB_WORKSPACE/modules/binary-caches/_caches.nix" \
+        nix eval --raw -f "$GITHUB_WORKSPACE/modules/caches.nix" \
           --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
           | tee -a "$HOME/.config/nix/nix.conf"

@@ -2,9 +2,8 @@
 type: Module
 classes:
   - flake
-feature: configurations
 name: modules/flake/configurations.nix
-status: committed
+status: removed 2026-12-08; now in flake.nix
 CONFIGURES:
   - "[[Tool/home-manager]]"
   - "[[Tool/nix-darwin]]"

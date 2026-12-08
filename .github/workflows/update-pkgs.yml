@@ -16,10 +16,6 @@
 # The package list comes from pkgs/*/update.sh, so a new package with an
 # update.sh is kept current without editing this file.
 #
-# pkgs/dotenvx is the exception: a new version needs builds made for a dotenvx
-# login and a release in this repository, which this workflow has neither of,
-# so its update fails here until someone runs pkgs/dotenvx/update.sh locally.
-#
 # Needs "Allow GitHub Actions to create and approve pull requests" in the
 # repository's Actions settings (and the organization's, which caps it), and
 # the CACHIX_AUTH_TOKEN secret to push (without it, nothing is pushed).

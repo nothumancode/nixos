@@ -3,6 +3,7 @@ type: Tool
 kind: cli
 name: dotenvx
 source: upstream release binary (pkgs/dotenvx)
+status: removed 2026-12-08
 title: dotenvx
 ---
 

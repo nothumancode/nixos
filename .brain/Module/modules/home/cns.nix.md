@@ -2,7 +2,6 @@
 type: Module
 classes:
   - homeManager
-feature: cns
 name: modules/home/cns.nix
 status: committed
 CONFIGURES:

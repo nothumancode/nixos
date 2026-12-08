@@ -6,7 +6,7 @@ name: open-bun2nix-upstream
 status: open
 title: The bun template uses Mic92's bun2nix fork until nix-community's reads Bun 1.4 lockfiles
 ABOUT:
-  - "[[Module/modules/flake/templates.nix]]"
+  - "[[Module/flake.nix]]"
   - "[[Tool/bun2nix]]"
 TAGGED:
   - "[[Topic/packaging]]"

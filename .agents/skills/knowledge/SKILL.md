@@ -28,7 +28,7 @@ has the store open. relate's own skill covers Cypher and the CLI.
 - What is known about something:
 
   ```sh
-  brain --read-only "MATCH (l:Learning)-[:ABOUT]->(x {name: 'modules/home/tmux/default.nix'})
+  brain --read-only "MATCH (l:Learning)-[:ABOUT]->(x {name: 'modules/home/neovim/default.nix'})
     RETURN l.kind, l.name, l.title, l.body"
   ```
 
@@ -103,7 +103,7 @@ fact is also written down somewhere, and `(s)-[:WORKED_ON]->(x)` for what the
 session changed.
 
 A new entity is a `MERGE` on its label and name, linked as the ontology
-describes: `MERGE (t:Tool {name: 'mcpfs'}) SET t.title = 'mcpfs', t.kind =
+describes: `MERGE (t:Tool {name: 'ripgrep'}) SET t.title = 'ripgrep', t.kind =
 'cli', t.body = 'One line on what it is.'`, then for example `(m:Module)-[:CONFIGURES]->(t)`.
 
 ## Keep it true

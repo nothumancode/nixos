@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Decision
 name: dec-dendritic
-status: current
+status: superseded
 title: Dendritic flake-parts layout; no flake-utils, flake-file or allfollow
 ABOUT:
   - "[[Tool/cns]]"

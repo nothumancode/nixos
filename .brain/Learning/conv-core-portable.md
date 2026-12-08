@@ -1,10 +1,10 @@
 ---
 type: Learning
-confirmed: 2026-12-03
+confirmed: 2026-12-08
 kind: Convention
 name: conv-core-portable
 status: current
-title: homeManager.core stays portable
+title: modules/home/core.nix stays portable
 ABOUT:
   - "[[Profile/homeManager.core]]"
   - "[[Profile/homeManager.machine]]"
@@ -15,4 +15,4 @@ TAGGED:
   - "[[Topic/sandbox]]"
 ---
 
-Anything needing a secret, a login or a background service goes in homeManager.machine (modules/home/machine.nix), not core: core is what sandboxes get.
+Anything needing a secret, a login or a background service goes in modules/home/machine.nix, not core.nix: core is what sandboxes get on its own.

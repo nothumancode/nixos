@@ -2,6 +2,7 @@
 type: Tool
 kind: platform
 name: 1password
+status: removed 2026-12-08
 title: 1Password
 ---
 

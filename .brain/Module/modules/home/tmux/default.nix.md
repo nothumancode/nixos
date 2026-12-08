@@ -2,10 +2,9 @@
 type: Module
 classes:
   - homeManager
-feature: tmux
 name: modules/home/tmux/default.nix
 run: nix run .#tmux
-status: committed
+status: removed 2026-12-08
 CONFIGURES:
   - "[[Tool/claude-code]]"
   - "[[Tool/pi]]"

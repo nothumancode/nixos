@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-04
 kind: Decision
 name: dec-op-cli
-status: current
+status: superseded
 title: op is Windows' op.exe on WSL and the standard 1Password CLI on other Linux and the Macs (modules/1password.nix)
 ABOUT:
   - "[[Host/rodat]]"

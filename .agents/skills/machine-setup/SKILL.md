@@ -1,6 +1,6 @@
 ---
 name: machine-setup
-description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, a Mac with nix-darwin, or another Linux distribution with standalone Home Manager). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config and pushing it to our Cachix cache (nixos-rodat), and every login and per-machine step (GitHub, gcloud, fnox, Cachix, Claude Code, pi, the npm registry, Docker, cns, Rex, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
+description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, or a Mac with nix-darwin). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config and pushing it to our Cachix cache (nixos-rodat), and every login and per-machine step (GitHub, gcloud, fnox, Cachix, Claude Code, pi, the npm registry, Docker, cns, Rex, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
 ---
 
 # Machine setup
@@ -51,12 +51,14 @@ can yourself, and give them one step at a time for the rest.
 
 ## Platforms
 
-| Machine | Config (`hosts/`) | `rebuild` runs |
+| Machine | Config (listed in `flake.nix`) | `rebuild` runs |
 |---|---|---|
-| NixOS-WSL | `nixosConfigurations.rodat` (`hosts/wsl`) | `nh os switch` |
-| NixOS | `nixosConfigurations.<hostname>` (`hosts/<hostname>`) | `nh os switch` |
-| Mac Studio, Mac mini | `darwinConfigurations.studio` / `.mini` (`hosts/studio`, `hosts/mini`) | `nh darwin switch` |
-| Any other Linux, including another distro on WSL | `homeConfigurations."<user>@<hostname>"`, falling back to `.<user>` (`rodat` is x86_64; `hosts/linux`) | `nh home switch` |
+| NixOS-WSL | `nixosConfigurations.rodat` (`hosts/wsl.nix`) | `nh os switch` |
+| NixOS | `nixosConfigurations.<name>` (`hosts/<name>/`) | `nh os switch` |
+| Mac Studio, Mac mini | `darwinConfigurations.studio` / `.mini` (`modules/darwin.nix`) | `nh darwin switch` |
+
+Other Linux distributions aren't supported: the config is NixOS or nix-darwin
+with Home Manager inside. On Windows, use the NixOS-WSL distro.
 
 `rebuild` exists once the config is applied. Before that, use the commands in
 [First switch](#first-switch).
@@ -71,15 +73,12 @@ don't apply are skipped.
    `wsl --install --from-file nixos.wsl` and open it with `wsl -d NixOS`. You start
    as the user `nixos`; the first switch renames it to `rodat`.
 2. Behind Zscaler, trust its root: see [tls](#tls).
-3. Other distros and Macs: install Nix (see [nix](#nix)). On WSL, also enable
-   systemd (see [systemd-user](#systemd-user)).
+3. Macs: install Nix (see [nix](#nix)).
 4. Until the config enables flakes:
    `export NIX_CONFIG='experimental-features = nix-command flakes'`.
 5. Clone the private repo: see [repo](#repo).
-6. Other distros only: add the binary caches (see [binary-caches](#binary-caches)),
-   so the first switch downloads what other machines already built.
-7. Run the [First switch](#first-switch).
-8. Start an agent in `~/nixos` (`claude` or `pi`, both installed by the config) and
+6. Run the [First switch](#first-switch).
+7. Start an agent in `~/nixos` (`claude` or `pi`, both installed by the config) and
    run the doctor.
 
 ### First switch
@@ -112,14 +111,6 @@ don't apply are skipped.
   Nix installer changed them, the first activation stops and names each file; move
   it aside as it says (`sudo mv /etc/zshrc /etc/zshrc.before-nix-darwin`) and run the
   switch again. Open a new terminal afterwards.
-- **Other Linux**, after adding a machine entry if needed (see [config](#config)):
-
-  ```sh
-  nix run --inputs-from ~/nixos home-manager -- switch -b backup --flake ~/nixos
-  ```
-
-  `-b backup` keeps the distro's own dotfiles, for example `~/.bashrc.backup`. Log
-  out and back in afterwards.
 
 On NixOS and macOS, `nh` builds as the user and uses sudo only to activate. Plain
 `sudo nixos-rebuild` can't read a git checkout the user owns.
@@ -129,21 +120,15 @@ On NixOS and macOS, `nh` builds as the user and uses sudo only to activate. Plai
 ### systemd-user
 cns runs as a systemd user service. On macOS it's a launchd agent, which
 needs nothing set up, so the doctor reports `user-services` instead.
-- WSL with another distro: add `[boot]` and `systemd=true` to `/etc/wsl.conf`
-  (sudo), then run `wsl --shutdown` in PowerShell.
 - Headless machines: `loginctl enable-linger $USER`.
 
 ### nix
 - Macs: the official installer,
   `sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install)`. Not
   Determinate Nix: nix-darwin manages the daemon and `nix.conf` itself.
-- Other distros: install with the official multi-user installer,
-  `sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install) --daemon`.
-  Behind Zscaler, the system must trust the root first ([tls](#tls)). Open a new
-  terminal afterwards.
 - "Flakes aren't enabled" before the first switch is expected; use `NIX_CONFIG` as
   in [Bootstrap](#bootstrap) step 4. After the first switch the config enables
-  flakes (in `/etc/nix/nix.conf` on NixOS, `~/.config/nix/nix.conf` elsewhere).
+  flakes (in `/etc/nix/nix.conf`).
 - "Daemon not reachable": `sudo systemctl restart nix-daemon`; on macOS
   `sudo launchctl kickstart -k system/org.nixos.nix-daemon`.
 
@@ -165,11 +150,6 @@ Get the file:
   fingerprint with `openssl x509 -in FILE -noout -fingerprint -sha256`.
 
 Trust it:
-- **Other distros**: add it to the OS store, which the config can't do. Then
-  [zscaler-config](#zscaler-config).
-  - Debian/Ubuntu: `sudo cp ~/zscaler-root.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates`
-  - Fedora/RHEL: `sudo cp ~/zscaler-root.crt /etc/pki/ca-trust/source/anchors/ && sudo update-ca-trust`
-  - Arch: `sudo trust anchor ~/zscaler-root.crt`
 - **NixOS before the first switch**: `/etc/ssl` is read-only, so trust it until the
   next boot. The config makes it permanent.
 
@@ -196,27 +176,17 @@ nix shell nixpkgs#gh nixpkgs#git -c gh repo clone nothumancode/nixos ~/nixos
 ```
 
 ### binary-caches
-Every machine pulls from the caches in `modules/binary-caches/_caches.nix`, the only
+Every machine pulls from the caches in `modules/caches.nix`, the only
 list of them: numtide's (Claude Code and pi), nixpkgs-python's (CPython for
 projects from the uv template) and our own nixos-rodat (whatever `cache-push`
 uploaded from any machine). Without them a switch rebuilds what was
 already built.
 
-- **NixOS and Macs**: `modules/binary-caches` adds them, so the first switch or a
-  `rebuild` fixes this.
-- **Other distros**: the daemon only uses caches from its own config, so add them
-  to `/etc/nix/nix.conf` (sudo), ideally before the first switch. With Determinate
-  Nix, use `/etc/nix/nix.custom.conf` instead.
-
-  ```sh
-  nix --extra-experimental-features nix-command eval --raw -f ~/nixos/modules/binary-caches/_caches.nix \
-    --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
-    | sudo tee -a /etc/nix/nix.conf && sudo systemctl restart nix-daemon
-  ```
-
-Don't put them in `~/.config/nix/nix.conf`, `NIX_CONFIG` or `--option`, because the
-daemon ignores substituters from users it doesn't trust. Don't run `cachix use`
-either. To add a cache, add it to `modules/binary-caches/_caches.nix`.
+`modules/common.nix` adds them to the system's `nix.conf`, so the first switch or
+a `rebuild` fixes this. Don't put them in `~/.config/nix/nix.conf`, `NIX_CONFIG`
+or `--option`, because the daemon ignores substituters from users it doesn't
+trust. Don't run `cachix use` either. To add a cache, add it to
+`modules/caches.nix`.
 
 ### config
 - **Never applied**: see [First switch](#first-switch).
@@ -225,43 +195,24 @@ either. To add a cache, add it to `modules/binary-caches/_caches.nix`.
 - **Doesn't evaluate**: run the command the doctor shows. Flakes only see files
   git tracks, so a new file needs `git add -N <file>`. If the error comes from
   someone else's uncommitted change, tell the user instead of fixing it.
-- **No entry for this machine** (another username, an ARM machine, a machine behind
-  Zscaler, or a new NixOS host). Every `.nix` file under `hosts/` and `modules/` is
-  loaded as a flake-parts module, so a new file is picked up once git tracks it,
-  and plain Nix files (such as a hardware configuration) need a name starting with
-  `_`. A machine of a system other than x86_64-linux and aarch64-darwin also needs
-  that system in `modules/flake/systems.nix`.
-  - Other Linux: add an entry to `flake.homeConfigurations` in `hosts/linux/default.nix`,
-    named `"<user>@<hostname>"`:
-
-    ```nix
-    "rodat@laptop" = home {
-      system = "aarch64-linux";                   # if not x86_64
-      username = "someone";                       # if not rodat
-      modules = [ { zscaler.enable = true; } ];   # behind Zscaler
-    };
-    ```
-
+- **No entry for this machine** (a new NixOS host or Mac). `flake.nix` lists
+  every machine. A new file needs `git add -N` before the flake sees it.
   - New NixOS host: save the installer's `hardware-configuration.nix` (from
-    `/etc/nixos`) as `hosts/<hostname>/_hardware.nix`, and add this `default.nix`:
+    `/etc/nixos`) as `hosts/<name>/hardware.nix`, add this `default.nix` beside
+    it, and list the host under `nixosConfigurations` in `flake.nix`:
+    `<name> = nixos "<name>" { module = ./hosts/<name>; };` (with
+    `user = "<user>";` if the user isn't rodat, as for the Beelink).
 
     ```nix
-    { config, inputs, ... }:
     {
-      flake.nixosConfigurations.<hostname> = inputs.nixpkgs.lib.nixosSystem {
-        modules = [
-          {
-            imports = [ ./_hardware.nix config.flake.modules.nixos.base ];
-            nixpkgs.hostPlatform = "x86_64-linux";
-            networking.hostName = "<hostname>";
-            # user = "tomas";           # if not rodat (hosts/beelink)
-            boot.loader.systemd-boot.enable = true;
-            boot.loader.efi.canTouchEfiVariables = true;
-            # zscaler.enable = true;   # on the work network
-            system.stateVersion = "26.05"; # the NixOS release first installed; never change it
-          }
-        ];
-      };
+      imports = [ ./hardware.nix ];
+
+      nixpkgs.hostPlatform = "x86_64-linux";
+      networking.hostName = "<name>";
+      boot.loader.systemd-boot.enable = true;
+      boot.loader.efi.canTouchEfiVariables = true;
+      # zscaler.enable = true;   # on the work network
+      system.stateVersion = "26.05"; # the NixOS release first installed; never change it
     }
     ```
 
@@ -271,17 +222,17 @@ either. To add a cache, add it to `modules/binary-caches/_caches.nix`.
     (boot loader, hostname, desktop, networking, locale, the user's other groups,
     `stateVersion`), or the switch removes it.
 
-  - New Mac: copy `hosts/studio` to `hosts/<name>` and change the name in both
-    `flake.darwinConfigurations.<name>` and `programs.nh.flake`. CI only has
-    aarch64-darwin runners, so an Intel Mac (`nixpkgs.hostPlatform = "x86_64-darwin"`)
-    builds locally.
+  - New Mac: add its name to the list under `darwinConfigurations` in
+    `flake.nix`. The Macs share `modules/darwin.nix` and have no file of their
+    own. CI only has aarch64-darwin runners, and `modules/darwin.nix` sets that
+    platform, so an Intel Mac needs its own `nixpkgs.hostPlatform` and builds
+    locally.
 
 ### zscaler-config
-The machine's config needs `zscaler.enable = true`. For NixOS, that's in
-`hosts/<name>/default.nix` (`hosts/wsl` already has it). The Macs aren't behind
-Zscaler, and darwin.base doesn't support it. For other Linux, it's in
-the machine's `homeConfigurations` entry ([config](#config)), and on Fedora/RHEL
-also `zscaler.caBundle = "/etc/pki/tls/certs/ca-bundle.crt"`. Then `rebuild`.
+The machine's config needs `zscaler.enable = true` in the host's file under
+`hosts/` (`hosts/wsl.nix` already has it), then `rebuild`. It's a NixOS option
+(`modules/zscaler`): the Macs aren't behind Zscaler, and nix-darwin has no such
+option.
 
 ### hm-activation
 Read `journalctl -u home-manager-$USER -n 50` (on macOS, Home Manager activates
@@ -321,7 +272,7 @@ https://app.cachix.org/personal-auth-tokens (the doctor's check only accepts per
 tokens), then runs `fnox set CACHIX_AUTH_TOKEN` in `~/nixos`.
 
 ### cache-push
-The running system (or, on other distros, the Home Manager generation) isn't in
+The running system isn't in
 nixos-rodat.cachix.org yet. Run `cache-push` yourself; it needs no sudo. It uploads
 only paths that are in neither nixos-rodat nor cache.nixos.org, so after the first
 push it's usually quick. `cache-push <path>` pushes other builds, such as `./result`.
@@ -344,19 +295,19 @@ including this agent.
 Only on NixOS; on a Mac the user installs Docker Desktop or OrbStack. Read `systemctl status docker` and `journalctl -u docker -n 30`. On
 WSL, a warning that the CLI talks to another engine means Docker Desktop's
 integration is on for this distro. Turn it off in Docker Desktop under Settings >
-Resources > WSL integration (see the comment in `hosts/wsl/default.nix`).
+Resources > WSL integration (see the comment in `hosts/wsl.nix`).
 
 ### cns
 `cns.service` runs the cns daemon (`modules/home/cns.nix`); on macOS it's the
 launchd agent `com.thehumanworks.cns`. Run `cns doctor` and read
 `journalctl --user -u cns -n 20`. On WSL, "Port ... is in use" with no process
 here holding it means another distro's daemon: WSL2 distros share one network stack,
-so give this machine's daemon its own `services.cns.port`, as `hosts/wsl` does.
+so give this machine's daemon its own `services.cns.port`, as `hosts/wsl.nix` does.
 Don't run `cns up --install`. Pairing devices (`cns pair`) is up to the user.
 
 ### rex
 On the NixOS-WSL host, `rex` runs the Windows `rex.exe` selected in
-`hosts/wsl/default.nix`. Check `rex whoami --json`: the Windows endpoint starts
+`hosts/wsl.nix`. Check `rex whoami --json`: the Windows endpoint starts
 with `npipe:`. The distro's separate Linux `rex.service` serves the `cns`
 forward; restarting it won't fix the Windows client. Other hosts use native Rex.
 

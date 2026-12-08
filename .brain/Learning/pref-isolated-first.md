@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Preference
 name: pref-isolated-first
-status: current
+status: superseded
 title: New tools start isolated, not in a profile, until the user asks
 ABOUT:
   - "[[Module/modules/home/mcpfs.nix]]"

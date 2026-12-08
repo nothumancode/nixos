@@ -16,4 +16,4 @@ USES_PROFILE:
   - "[[Profile/nixos.base]]"
 ---
 
-A Beelink mini PC running NixOS with a desktop. Its user is tomas (UID 1000, /home/tomas), not rodat: the host sets user = "tomas". rodat keeps a plain second account there (UID 1001, no Home Manager, no sudo), as in the previous config. tomas's Rex server runs there, with rex-http bridging it to the home LAN on port 7297. NH_FLAKE=/home/tomas/nixos#beelink. Its previous config (desktop, SOPS) lives only on the machine.
+A Beelink mini PC running NixOS with a desktop. Its user is tomas (UID 1000, /home/tomas), not rodat: flake.nix passes user = "tomas". rodat keeps a plain second account there (UID 1001, no Home Manager, no sudo), as in the previous config. tomas's Rex server runs there, with rex-http bridging it to the home LAN on port 7297. NH_FLAKE=/home/tomas/nixos#beelink. Its previous config (desktop, SOPS) lives only on the machine.

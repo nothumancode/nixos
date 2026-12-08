@@ -2,32 +2,18 @@
   description = "example: a Python project managed by uv";
 
   inputs = {
-    # nixpkgs-unstable from the channel's tarball: updated once Hydra has built
-    # it, served from the NixOS CDN, and fetched without GitHub's rate limits.
     nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
 
-    # perSystem below: the outputs written once for every system.
     flake-parts.url = "github:hercules-ci/flake-parts";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
 
-    # Every CPython release, prebuilt in the nixpkgs-python.cachix.org binary
-    # cache; .python-version picks one. Its builds are of the nixpkgs it pins,
-    # so it doesn't follow ours. Without the cache Nix compiles CPython, which
-    # takes minutes. Machines with github:nothumancode/nixos trust the cache
-    # already; elsewhere, add it to nix.conf:
-    #   extra-substituters = https://nixpkgs-python.cachix.org
-    #   extra-trusted-public-keys = nixpkgs-python.cachix.org-1:hxjI7pFxTyuTHn2NkvWCrAUcNZLNS3ZAvfYNuYifcEU=
     nixpkgs-python.url = "github:cachix/nixpkgs-python";
 
-    # uv.lock read by Nix: each locked package becomes a derivation, built
-    # from its wheel or sdist.
     pyproject-nix.url = "github:pyproject-nix/pyproject.nix";
     pyproject-nix.inputs.nixpkgs.follows = "nixpkgs";
     uv2nix.url = "github:pyproject-nix/uv2nix";
     uv2nix.inputs.pyproject-nix.follows = "pyproject-nix";
     uv2nix.inputs.nixpkgs.follows = "nixpkgs";
-    # Build systems (setuptools, hatchling, uv_build, ...) for packages built
-    # from source.
     pyproject-build-systems.url = "github:pyproject-nix/build-system-pkgs";
     pyproject-build-systems.inputs.pyproject-nix.follows = "pyproject-nix";
     pyproject-build-systems.inputs.uv2nix.follows = "uv2nix";
@@ -53,22 +39,13 @@
         }:
         let
           pyproject = lib.importTOML ./pyproject.toml;
-          # The project's name as uv.lock and the package set spell it
-          # (normalized, PEP 503): "My_App" is my-app.
           name = inputs.pyproject-nix.lib.pypa.normalizePackageName pyproject.project.name;
 
-          # Python, and everything loaded into it, comes from the nixpkgs that
-          # nixpkgs-python pins: a library from a newer nixpkgs could need a
-          # newer glibc than the interpreter has. Tools that only run beside
-          # it (uv, ruff) come from ours.
           pythonPkgs = inputs.nixpkgs-python.inputs.nixpkgs.legacyPackages.${system};
-          # uv reads the same file. "3.14" is the newest 3.14 release, "3.14.2"
-          # that release.
           python = inputs.nixpkgs-python.packages.${system}.${lib.trim (builtins.readFile ./.python-version)};
 
           workspace = inputs.uv2nix.lib.workspace.loadWorkspace { workspaceRoot = ./.; };
 
-          # Fixes for locked packages that don't build as they are (AGENTS.md).
           overrides = final: prev: { };
 
           pythonSet =
@@ -81,15 +58,12 @@
                 ]
               );
 
-          # Nix provides Python; uv never downloads one.
           uvEnv = {
             UV_PYTHON = python.interpreter;
             UV_PYTHON_DOWNLOADS = "never";
           };
         in
         {
-          # The application alone: the project's scripts, without the
-          # virtualenv's own python and activation scripts.
           packages.default = (pythonPkgs.callPackages inputs.pyproject-nix.build.util { }).mkApplication {
             venv = pythonSet.mkVirtualEnv "${name}-env" workspace.deps.default;
             package = pythonSet.${name};
@@ -98,8 +72,6 @@
           checks = {
             package = config.packages.default;
 
-            # The tests against the installed package, with every dependency
-            # group.
             pytest =
               pythonPkgs.runCommand "${name}-pytest"
                 {
@@ -120,9 +92,6 @@
             formatting = config.formatter.check inputs.self;
           };
 
-          # Pure: Nix builds the virtualenv from uv.lock, with every dependency
-          # group and the project installed editable from $REPO_ROOT, so
-          # changes to src/ apply without a rebuild.
           devShells.default =
             let
               editableSet = pythonSet.overrideScope (
@@ -135,7 +104,6 @@
                 pkgs.uv
                 pkgs.ruff
               ];
-              # uv edits pyproject.toml and uv.lock; Nix installs.
               env = uvEnv // {
                 UV_NO_SYNC = "1";
               };
@@ -145,10 +113,6 @@
               '';
             };
 
-          # Impure, chosen on purpose: uv installs into .venv itself (uv sync,
-          # uv run), for trying dependencies quickly or using one Nix can't
-          # build yet. Prebuilt wheels find the C++ runtime and zlib through
-          # LD_LIBRARY_PATH, from the interpreter's nixpkgs.
           devShells.impure = pkgs.mkShell {
             packages = [
               python
@@ -168,7 +132,6 @@
             '';
           };
 
-          # `nix fmt` formats Python (ruff) and Nix.
           formatter = pkgs.nixfmt-tree.override {
             runtimeInputs = [ pkgs.ruff ];
             settings.formatter.ruff-format = {

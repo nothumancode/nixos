@@ -2,15 +2,12 @@
 type: Profile
 class: darwin
 name: darwin.base
-path: modules/base.nix
+path: modules/darwin.nix
+status: current
 INCLUDES:
-  - "[[Module/modules/1password.nix]]"
-  - "[[Module/modules/binary-caches/default.nix]]"
-  - "[[Module/modules/fonts.nix]]"
-  - "[[Module/modules/nh.nix]]"
-  - "[[Module/modules/nix.nix]]"
-  - "[[Module/modules/user.nix]]"
+  - "[[Module/modules/common.nix]]"
+  - "[[Module/modules/darwin.nix]]"
   - "[[Profile/homeManager.machine]]"
 ---
 
-Profile every Mac starts from (user, nix, binary caches, nh, fonts). No Zscaler support.
+Both Macs: the plain module modules/darwin.nix, the only module of each darwinSystem in flake.nix; it imports common.nix. The name is from the dendritic layout, gone since 2026-12-08.

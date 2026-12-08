@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Convention
 name: conv-dendritic
-status: current
+status: superseded
 title: "Dendritic layout: one feature per file, all files are flake-parts modules"
 ABOUT:
   - "[[Profile/homeManager.core]]"

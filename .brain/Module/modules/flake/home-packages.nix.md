@@ -2,9 +2,8 @@
 type: Module
 classes:
   - flake
-feature: home-packages
 name: modules/flake/home-packages.nix
-status: committed
+status: removed 2026-12-08; now in packages.nix
 CONFIGURES:
   - "[[Tool/home-manager]]"
 ---

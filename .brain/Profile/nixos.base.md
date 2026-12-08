@@ -2,17 +2,13 @@
 type: Profile
 class: nixos
 name: nixos.base
-path: modules/base.nix
+path: modules/nixos.nix
+status: current
 INCLUDES:
-  - "[[Module/modules/1password.nix]]"
-  - "[[Module/modules/binary-caches/default.nix]]"
-  - "[[Module/modules/docker.nix]]"
-  - "[[Module/modules/fonts.nix]]"
-  - "[[Module/modules/nh.nix]]"
-  - "[[Module/modules/nix.nix]]"
-  - "[[Module/modules/user.nix]]"
+  - "[[Module/modules/common.nix]]"
+  - "[[Module/modules/nixos.nix]]"
   - "[[Module/modules/zscaler/default.nix]]"
   - "[[Profile/homeManager.machine]]"
 ---
 
-Profile every NixOS host starts from; features add to it (user, nix, binary caches, nh, fonts, Docker, Zscaler).
+Every NixOS host: the plain module modules/nixos.nix, which flake.nix puts first in each nixosSystem. It imports common.nix (Nix, caches, nh, fonts, Home Manager) and zscaler. The name is from the dendritic layout (flake.modules.nixos.base), gone since 2026-12-08.

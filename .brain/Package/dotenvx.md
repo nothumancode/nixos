@@ -3,7 +3,7 @@ type: Package
 name: dotenvx
 path: pkgs/dotenvx
 source: custom builds from install.dotenvx.com (Armor, 1Password, protect, no telemetry), mirrored to the repo's GitHub release dotenvx-v<version>; 3.0.0-rc4 since 2026-12-04
-status: uncommitted (2026-12-04)
+status: removed 2026-12-08
 update: pkgs/dotenvx/update.sh
 PROVIDES:
   - "[[Tool/dotenvx]]"

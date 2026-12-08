@@ -4,8 +4,7 @@
 #   update        runs the update (pkgs/<name>/update.sh, or `nix flake
 #                 update`) on Linux. Nothing changed: done.
 #   build         on Linux and macOS, builds every flake check whose derivation
-#                 the change alters (a package with its install checks, its
-#                 extra checks such as checks.relate-skill, and every
+#                 the change alters (a package with its install checks, and every
 #                 configuration that uses it) and pushes them to the binary cache.
 #   pull-request  once Linux has built, pushes the change to update/<name> and
 #                 opens a pull request, or updates the open one.
