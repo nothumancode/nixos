@@ -136,6 +136,9 @@ It uses Doppler’s usual scope; override the project with `-p` or the config
 with `-c`. For example: `TOKEN="$(dg TOKEN -c dev)" my-command`.
 
 `pi` and `claude` launch directly and inherit the calling shell’s environment.
+`claude-channel webhook [claude options]` starts Claude with the MCP server
+`webhook` loaded as a development channel
+(`--dangerously-load-development-channels server:webhook`).
 
 ## Binary caches
 

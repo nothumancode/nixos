@@ -307,6 +307,18 @@ secrets move to fnox.
 
 - `google-cloud-sdk`: fnox's GCP KMS provider uses gcloud's Application
   Default Credentials. `age` is for fnox's age keys.
+- `gcloudProject`: the user wants default-rodat as gcloud's project and the
+  ADC project and quota project at all times, so the config sets them as
+  variables rather than in `~/.config/gcloud`, which gcloud rewrites.
+  `CLOUDSDK_CORE_PROJECT` is gcloud's project, and `gcloud auth
+  application-default login` writes it into the ADC file as the quota
+  project. `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_QUOTA_PROJECT` are what
+  the Google client libraries read before the ADC file. A variable beats
+  `gcloud config set project` (gcloud warns that it is overridden). A
+  project that needs another project sets these variables in its `.envrc`,
+  or uses `--project` for one command. gcloud's own quota project
+  (`billing/quota_project`) is left at its default: setting it makes every
+  gcloud call need its API enabled in default-rodat.
 - `fnox/config.toml` links to `~/nixos/fnox.toml` in the writable checkout,
   not the flake's copy in the store, so editing secrets needs no rebuild.
 
@@ -326,6 +338,19 @@ secrets move to fnox.
   `hooks`.
 - Claude Code takes its MCP servers from `programs.mcp`
   (`enableMcpIntegration`).
+- Claude Code gets `brief-me` from `agent-skills` as a single skill; its
+  plugins (`lean-code`, `images`) come from the same repo's marketplace
+  (`nothumancode`). pi loads the repo's whole `skills/` and `plugins/` trees.
+- `claude-channel` exists because nothing but the flag turns on development
+  channels: Claude Code 2.1.339 has no environment variable or setting for
+  `--dangerously-load-development-channels` (`channelsEnabled` only allows
+  channels at all). It asks you to confirm on every start, and no setting
+  skips that. The flag takes several values, so the wrapper puts the leading
+  bare names first, as `server:<name>`; a name that already has a `:`, such as
+  `plugin:x@y`, is passed as it is. Everything from the first option on goes
+  to claude unchanged, `--` included. A prompt therefore goes after `--`
+  (`claude-channel webhook -- "prompt"`): put first, it would be taken as a
+  channel name, and `--` also ends the flag's list of values for claude.
 - pi's npm packages are pinned and fetched by Nix. pi loads a local path in
   place, so it installs nothing at start (that took 16 s in a fresh sandbox)
   and every machine runs the same versions. None has dependencies of its

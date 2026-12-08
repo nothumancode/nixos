@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
@@ -6,6 +7,30 @@
 }:
 let
   claudeCode = inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
+
+  claude-channel = pkgs.writeShellApplication {
+    name = "claude-channel";
+    text = ''
+      channels=()
+      while (( $# )) && [[ $1 != -* ]]; do
+        if [[ $1 == *:* ]]; then
+          channels+=("$1")
+        else
+          channels+=("server:$1")
+        fi
+        shift
+      done
+
+      if (( ''${#channels[@]} == 0 )); then
+        echo "usage: claude-channel <server>... [claude options] [-- prompt]" >&2
+        echo "  e.g. claude-channel webhook --resume" >&2
+        exit 2
+      fi
+
+      exec ${config.programs.claude-code.finalPackage}/bin/claude \
+        --dangerously-load-development-channels "''${channels[@]}" "$@"
+    '';
+  };
 
   modelDefaults = {
     model = "claude-opus-5-5";
@@ -76,6 +101,8 @@ in
     };
   };
 
+  home.packages = [ claude-channel ];
+
   programs.claude-code = {
     enable = true;
     package = claudeCode;
@@ -89,5 +116,6 @@ in
       cachingDefaults
       compactionDefaults
     ];
+    skills.brief-me = "${inputs.agent-skills}/skills/brief-me";
   };
 }

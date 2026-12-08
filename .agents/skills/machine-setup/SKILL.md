@@ -251,12 +251,16 @@ The user runs `gcloud auth login`, with the account that has access to the
 it prints.
 
 ### gcloud-project
-`gcloud config set project default-rodat`
+The config sets the project with `CLOUDSDK_CORE_PROJECT` (`modules/home/machine.nix`).
+If the project is wrong, the shell predates the switch: open a new terminal or
+log in again. A project that needs another project sets it in its `.envrc`.
 
 ### adc
 For fnox's GCP KMS provider, run `gcloud auth application-default login` with
-an account that can use the key configured in `fnox.toml`. This is not required
-for the first switch or to decrypt with a matching age identity.
+an account that can use the key configured in `fnox.toml`. It writes default-rodat
+as the quota project. For an ADC file written before the switch, run
+`gcloud auth application-default set-quota-project default-rodat`. This is not
+required for the first switch or to decrypt with a matching age identity.
 
 ### npm-registry
 The registry only accepts a **classic** personal access token with
