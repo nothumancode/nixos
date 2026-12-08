@@ -49,7 +49,11 @@ let
     awaySummaryEnabled = true;
     autoMemoryEnabled = true;
     outputStyle = "Default";
-    attribution = false;
+    attribution = {
+      commit = "";
+      pr = "";
+      sessionUrl = false;
+    };
     channelsEnabled = true;
   };
   tuiDefaults = {
@@ -73,17 +77,11 @@ let
         source = "git";
         url = "https://github.com/nothumancode/agents.git";
       };
-      "pydantic/skills".source = {
-        source = "git";
-        url = "https://github.com/pydantic/skills.git";
-      };
     };
     enabledPlugins = {
       "turn-stats@claude-mods" = true;
       "lean-code@nothumancode" = true;
       "images@nothumancode" = true;
-      "logfire@claude-plugins-official" = true;
-      "logfire@pydantic-skills" = true;
     };
   };
   cachingDefaults = {
