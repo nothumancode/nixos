@@ -3,15 +3,20 @@
 # other Linux the distribution's Nix runs the daemon, and Home Manager only
 # writes the user's nix.conf. Binary caches: binary-caches/.
 let
-  experimental-features = [
-    "nix-command"
-    "flakes"
-  ];
+  settings = {
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+    # Agents edit ~/nixos all the time, so every nix command there would warn
+    # that the tree is dirty.
+    warn-dirty = false;
+  };
 
   # NixOS hosts and Macs alike. Home Manager uses the system's nixpkgs there
   # (useGlobalPkgs, user.nix).
   system = {
-    nix.settings = { inherit experimental-features; };
+    nix.settings = settings;
     nixpkgs.config.allowUnfree = true;
   };
 in
@@ -43,7 +48,7 @@ in
     {
       nix = {
         package = pkgs.nix;
-        settings = { inherit experimental-features; };
+        inherit settings;
       };
     };
 }

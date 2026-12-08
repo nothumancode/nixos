@@ -1,0 +1,31 @@
+# Installs Nix and points it at the binary caches every machine pulls from
+# (modules/binary-caches/_caches.nix, their only list). Every job that uses Nix
+# starts with it, after actions/checkout.
+#
+# The caches go in the runner user's nix.conf, not /etc/nix/nix.conf:
+# install-nix-action makes that user trusted, so the daemon takes them from the
+# client and needn't restart. (A restart returned on macOS before the daemon
+# listened again, and the next nix command failed on the store's lock.)
+name: Set up Nix
+description: Install Nix with this repository's binary caches.
+
+inputs:
+  github_access_token:
+    description: A token for GitHub's API, which flake inputs are fetched through; without one the runners share a small rate limit.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      with:
+        github_access_token: ${{ inputs.github_access_token }}
+
+    - name: Use the binary caches
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.config/nix"
+        # shellcheck disable=SC2016 # ${...} is Nix interpolation
+        nix eval --raw -f "$GITHUB_WORKSPACE/modules/binary-caches/_caches.nix" \
+          --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
+          | tee -a "$HOME/.config/nix/nix.conf"

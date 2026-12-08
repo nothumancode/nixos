@@ -1,4 +1,4 @@
-# fnox from its upstream release binaries, used by modules/home/secrets.nix.
+# fnox from its upstream release binaries, used by modules/home/fnox.nix.
 #
 # nixpkgs' fnox trails upstream by months (1.42.1 on every branch, master
 # included, when 1.51.0 was out), and building it from source (the jdx/fnox

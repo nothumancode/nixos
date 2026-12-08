@@ -26,8 +26,8 @@
           home.username = "root";
           home.homeDirectory = "/root";
 
-          # About 2 GB of language servers, mostly the Rust toolchain. Agents in a
-          # sandbox use the project's own tools (nix develop); a smaller image starts
+          # About 300 MB of language servers and formatters. Agents in a sandbox
+          # use the project's own tools (nix develop); a smaller image starts
           # sooner.
           programs.neovim.languageTools = false;
 

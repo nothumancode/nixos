@@ -9,7 +9,6 @@
   flake.modules.homeManager.direnv = {
     programs.direnv = {
       enable = true;
-      enableBashIntegration = true;
       nix-direnv.enable = true;
       # Don't print the full list of changed variables on every cd.
       config.global.hide_env_diff = true;

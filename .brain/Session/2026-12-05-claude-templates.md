@@ -11,7 +11,6 @@ PRODUCED:
   - "[[Learning/fact-nix-fmt-tree]]"
   - "[[Learning/got-cloud-session-github]]"
   - "[[Learning/open-bun2nix-upstream]]"
-  - "[[Learning/open-ci-daemon-race]]"
   - "[[Learning/open-templates-ci]]"
 WORKED_ON:
   - "[[Cache/nixpkgs-python.cachix.org]]"

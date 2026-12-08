@@ -45,21 +45,12 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: ./.github/actions/setup-nix
 
-      # The caches every machine pulls from, from their only list.
-      - name: Use the binary caches
-        run: |
-          # shellcheck disable=SC2016 # ${...} is Nix interpolation
-          nix eval --raw -f modules/binary-caches/_caches.nix \
-            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
-            | sudo tee -a /etc/nix/nix.conf
-          if [[ $RUNNER_OS == macOS ]]; then
-            sudo launchctl kickstart -k system/org.nixos.nix-daemon
-          else
-            sudo systemctl restart nix-daemon
-          fi
-
+      # One evaluation for every check, one `nix build` for those the cache
+      # lacks (so they build in parallel and share their dependencies), and one
+      # push. --keep-going builds and pushes every check that can be built even
+      # when another fails; the job still fails then.
       - name: Build and push
         env:
           CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
@@ -72,27 +63,39 @@ jobs:
 
           system=$(nix eval --impure --raw --expr builtins.currentSystem)
           # shellcheck disable=SC2016 # ${...} is Nix interpolation
-          names=$(nix eval --json .#checks --apply "c: builtins.attrNames (c.\${\"$system\"} or { })" | jq -r '.[]')
-          if [[ -z $names ]]; then
-            echo "::notice::No configurations for $system"
-          fi
+          nix eval --json .#checks \
+            --apply "c: builtins.mapAttrs (_: d: d.outPath) (c.\${\"$system\"} or { })" \
+            >"$RUNNER_TEMP/checks.json"
 
-          for name in $names; do
-            attr=".#checks.$system.\"$name\""
-            out=$(nix eval --raw "$attr.outPath")
-            hash=$(basename "$out" | cut -d- -f1)
+          # A loop, not mapfile: macOS runners' /bin/bash is 3.2.
+          names=()
+          outs=()
+          while IFS=$'\t' read -r name out; do
+            hash=${out#/nix/store/}
+            hash=${hash%%-*}
             if curl -sf -o /dev/null "https://$cache.cachix.org/$hash.narinfo"; then
               echo "::notice::$name is already in $cache ($out)"
-              continue
+            else
+              names+=("$name")
+              outs+=("$out")
             fi
+          done < <(jq -r 'to_entries[] | "\(.key)\t\(.value)"' "$RUNNER_TEMP/checks.json")
 
-            echo "::group::Build $name"
-            nix build --print-build-logs --no-link "$attr"
-            echo "::endgroup::"
+          if ((${#names[@]} == 0)); then
+            echo "::notice::Nothing to build on $system"
+            exit 0
+          fi
+          echo "Building on $system: ${names[*]}"
+          status=0
+          nix build --no-link --print-build-logs --keep-going "${names[@]/#/.#checks.$system.}" || status=$?
 
-            if [[ -n $CACHIX_AUTH_TOKEN ]]; then
-              echo "::group::Push $name"
-              nix run --inputs-from . nixpkgs#cachix -- push "$cache" "$out"
-              echo "::endgroup::"
+          if [[ -n $CACHIX_AUTH_TOKEN ]]; then
+            built=()
+            for out in "${outs[@]}"; do
+              if [[ -e $out ]]; then built+=("$out"); fi
+            done
+            if ((${#built[@]} > 0)); then
+              nix run --inputs-from . nixpkgs#cachix -- push "$cache" "${built[@]}"
             fi
-          done
+          fi
+          exit "$status"

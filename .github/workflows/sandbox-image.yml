@@ -34,15 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-
-      - name: Use the binary caches
-        run: |
-          # shellcheck disable=SC2016 # ${...} is Nix interpolation
-          nix eval --raw -f modules/binary-caches/_caches.nix \
-            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
-            | sudo tee -a /etc/nix/nix.conf
-          sudo systemctl restart nix-daemon
+      - uses: ./.github/actions/setup-nix
 
       - name: Build
         run: nix build --print-build-logs .#sandbox-image

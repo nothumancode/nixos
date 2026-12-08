@@ -10,5 +10,9 @@
     # GPU drivers are only for graphical Nix programs, which this config doesn't
     # install. Left on, every switch asks for a sudo setup step.
     targets.genericLinux.gpu.enable = false;
+
+    # The `home-manager` CLI (generations, news, a switch without nh). NixOS
+    # and the Macs apply Home Manager through the system, where it has no use.
+    programs.home-manager.enable = true;
   };
 }

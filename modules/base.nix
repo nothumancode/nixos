@@ -14,6 +14,12 @@
         # No vim: every user has Neovim (homeManager.core), and root keeps
         # NixOS's default editor, nano.
       ];
+
+      # The NixOS manual and configuration.nix(5) are rendered from every
+      # option of every module, this flake's included, so each switch spent
+      # evaluation time and memory rebuilding them. Options are on
+      # search.nixos.org (`nh search`) and in Neovim through nixd.
+      documentation.nixos.enable = false;
     };
 
   flake.modules.darwin.base = {

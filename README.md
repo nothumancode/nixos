@@ -82,11 +82,13 @@ one import:
 - **Dendritic flake-parts:** `imports = [ inputs.nixos.flakeModules.mise ];` in a flake-parts module.
   This registers `config.flake.modules.homeManager.mise`; include that in the desired Home Manager profile.
 
-On machines, Home Manager runs the [native mise installer](https://mise.run/bash)
-when the binary or its Bash hook is missing. The first activation needs network
-access. The installer writes `~/.local/bin/mise` and a writable `.bashrc` under
+On machines, Home Manager runs the native mise installers
+([bash](https://mise.run/bash), [zsh](https://mise.run/zsh)) when the binary or
+a shell's hook is missing. The first activation needs network access. The
+installers write `~/.local/bin/mise` and a writable `.bashrc` and `.zshrc` under
 `$XDG_STATE_HOME/mise-installer` (normally `~/.local/state/mise-installer`).
-The managed `~/.bashrc` sources that file; opening a shell never runs the installer.
+The managed `~/.bashrc` and `~/.zshrc` source them; opening a shell never runs
+the installer.
 
 Claude Code, Codex, pi, Neovim and tmux also run with this config without installing
 anything, here or on any machine with Nix:
@@ -110,7 +112,10 @@ and why, and CI caches each one.
 
 After the first switch, `rebuild` applies changes: `nh os switch` on NixOS,
 `nh darwin switch` on the Macs, `nh home switch` elsewhere. Then `cache-push` uploads the result to our binary
-cache. The checkout is expected at `~/nixos`.
+cache. The checkout is expected at `~/nixos`. Once a week `nh clean` deletes
+old generations (keeping the last 5 and the last 14 days'), collects garbage and
+deduplicates the store; GC roots such as `result` links and direnv's dev shells
+stay (`modules/nh.nix`).
 
 ## Set up a machine
 

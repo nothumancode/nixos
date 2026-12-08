@@ -62,19 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-        with:
-          # Updates ask GitHub's API for the latest revisions; without a token
-          # the runners share a small rate limit.
-          github_access_token: ${{ github.token }}
-
-      - name: Use the binary caches
-        run: |
-          # shellcheck disable=SC2016 # ${...} is Nix interpolation
-          nix eval --raw -f modules/binary-caches/_caches.nix \
-            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
-            | sudo tee -a /etc/nix/nix.conf
-          sudo systemctl restart nix-daemon
+      - uses: ./.github/actions/setup-nix
 
       - name: Update ${{ inputs.name }}
         id: update
@@ -155,19 +143,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-
-      - name: Use the binary caches
-        run: |
-          # shellcheck disable=SC2016 # ${...} is Nix interpolation
-          nix eval --raw -f modules/binary-caches/_caches.nix \
-            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
-            | sudo tee -a /etc/nix/nix.conf
-          if [[ $RUNNER_OS == macOS ]]; then
-            sudo launchctl kickstart -k system/org.nixos.nix-daemon
-          else
-            sudo systemctl restart nix-daemon
-          fi
+      - uses: ./.github/actions/setup-nix
 
       - name: Build and push what the update changes
         env:
@@ -196,18 +172,15 @@ jobs:
             exit 0
           fi
           echo "Building on $system: ${names[*]}"
-          nix build --no-link --print-build-logs "${names[@]/#/.#checks.$system.}"
+          # The out links (result-<name>) name what to push, without
+          # evaluating each check again.
+          nix build --print-build-logs --out-link "$RUNNER_TEMP/result" "${names[@]/#/.#checks.$system.}"
 
           if [[ -z $CACHIX_AUTH_TOKEN ]]; then
             echo "::warning::No CACHIX_AUTH_TOKEN secret: built without pushing."
             exit 0
           fi
-          for name in "${names[@]}"; do
-            echo "::group::Push $name"
-            nix run --inputs-from . nixpkgs#cachix -- push nixos-rodat \
-              "$(nix eval --raw ".#checks.$system.$name.outPath")"
-            echo "::endgroup::"
-          done
+          nix run --inputs-from . nixpkgs#cachix -- push nixos-rodat "$RUNNER_TEMP"/result*
 
       - name: Record the result
         id: result

@@ -23,12 +23,11 @@ in
   flake.modules.homeManager.fnox =
     { pkgs, ... }:
     {
+      # The hook goes in both shells, as direnv's does: the login shell is bash
+      # on Linux and zsh on the Macs, but either may be started on either.
       programs.fnox = {
         enable = true;
         package = fnox pkgs;
-        # The login shell: bash on Linux (sandboxes included), zsh on the Macs.
-        enableBashIntegration = pkgs.stdenv.hostPlatform.isLinux;
-        enableZshIntegration = pkgs.stdenv.hostPlatform.isDarwin;
       };
     };
 }

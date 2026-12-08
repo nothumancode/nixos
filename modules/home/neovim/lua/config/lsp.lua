@@ -22,16 +22,17 @@ vim.diagnostic.config({
 
 vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
 
--- Nix: completion for NixOS and Home Manager options, read from this flake's
--- checkout. Without one (sandboxes, `nix run .#neovim` elsewhere), nixd keeps
--- its defaults.
+-- Nix: completion for system (NixOS, or nix-darwin on a Mac) and Home Manager
+-- options, read from this flake's checkout. Without one (sandboxes,
+-- `nix run .#neovim` elsewhere), nixd keeps its defaults.
 local nixd = { formatting = { command = { "nixfmt" } } }
 if vim.fn.isdirectory(vim.g.nix_flake) == 1 then
   local flake = ('(builtins.getFlake "%s")'):format(vim.g.nix_flake)
-  local system = ("%s.nixosConfigurations.%s"):format(flake, vim.g.nix_host)
+  local system = ("%s.%s"):format(flake, vim.g.nix_system)
+  local kind = vim.startswith(vim.g.nix_system, "darwin") and "nix_darwin" or "nixos"
   nixd.nixpkgs = { expr = ("import %s.inputs.nixpkgs { }"):format(flake) }
   nixd.options = {
-    nixos = { expr = system .. ".options" },
+    [kind] = { expr = system .. ".options" },
     home_manager = { expr = system .. ".options.home-manager.users.type.getSubOptions [ ]" },
   }
 end

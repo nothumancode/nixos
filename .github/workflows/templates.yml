@@ -49,29 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-
-      # The caches every machine pulls from, from their only list. The uv
-      # template's Python comes from nixpkgs-python's.
-      - name: Use the binary caches
-        run: |
-          # shellcheck disable=SC2016 # ${...} is Nix interpolation
-          nix eval --raw -f modules/binary-caches/_caches.nix \
-            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
-            | sudo tee -a /etc/nix/nix.conf
-          if [[ $RUNNER_OS == macOS ]]; then
-            sudo launchctl kickstart -k system/org.nixos.nix-daemon
-          else
-            sudo systemctl restart nix-daemon
-          fi
-          # launchctl returns before the daemon listens again, and a nix
-          # command without it fails on the store's lock.
-          for _ in $(seq 30); do
-            nix store info >/dev/null 2>&1 && exit 0
-            sleep 1
-          done
-          echo "::error::The Nix daemon did not come back after its restart."
-          exit 1
+      - uses: ./.github/actions/setup-nix
 
       - name: Check every project template
         run: |
@@ -114,27 +92,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-
-      - name: Use the binary caches
-        run: |
-          # shellcheck disable=SC2016 # ${...} is Nix interpolation
-          nix eval --raw -f modules/binary-caches/_caches.nix \
-            --apply 'c: "extra-substituters = ${toString (builtins.attrNames c)}\nextra-trusted-public-keys = ${toString (builtins.attrValues c)}\n"' \
-            | sudo tee -a /etc/nix/nix.conf
-          if [[ $RUNNER_OS == macOS ]]; then
-            sudo launchctl kickstart -k system/org.nixos.nix-daemon
-          else
-            sudo systemctl restart nix-daemon
-          fi
-          # launchctl returns before the daemon listens again, and a nix
-          # command without it fails on the store's lock.
-          for _ in $(seq 30); do
-            nix store info >/dev/null 2>&1 && exit 0
-            sleep 1
-          done
-          echo "::error::The Nix daemon did not come back after its restart."
-          exit 1
+      - uses: ./.github/actions/setup-nix
 
       # As a person adds a feature: the file under modules/, `git add -N`, and
       # the HM part listed by a profile (here added to every user directly).

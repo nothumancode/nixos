@@ -3,7 +3,7 @@
 # Called by Claude Code's hooks and pi's tmux-agent-status extension. Records
 # the agent's state on its pane as the @agent_state option, which the status
 # line shows, and with --bell rings the pane's bell: tmux flags the window when
-# you're looking at another one, and prefix M-n jumps to it. Does nothing
+# you're looking at another one, and prefix b jumps to it. Does nothing
 # outside tmux.
 
 state=${1:-}

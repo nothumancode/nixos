@@ -58,9 +58,14 @@ in
       # Font symbol fallback (Rex has one built in). Set false for plain ASCII.
       nerdFont = true;
 
-      # nixd reads NixOS and Home Manager options from this flake: the
+      # nixd reads system and Home Manager options from this flake: the
       # checkout in ~/nixos, found when Neovim starts (lua/config/lsp.lua).
-      host = "rodat";
+      # NixOS's on Linux, nix-darwin's on the Macs.
+      nixSystem =
+        if pkgs.stdenv.hostPlatform.isDarwin then
+          "darwinConfigurations.studio"
+        else
+          "nixosConfigurations.rodat";
 
       treesitter = pkgs.vimPlugins.nvim-treesitter.withPlugins (
         p: with p; [
@@ -179,7 +184,7 @@ in
               -- Set by modules/home/neovim/default.nix
               vim.g.nerd_font = ${lib.boolToString nerdFont}
               vim.g.nix_flake = vim.fs.joinpath(vim.env.HOME, "nixos")
-              vim.g.nix_host = "${host}"
+              vim.g.nix_system = "${nixSystem}"
             '')
             (builtins.readFile ./init.lua)
           ];

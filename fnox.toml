@@ -54,7 +54,7 @@ header = "authorization"
 
 [profiles.lf.secrets]
 GHE_NPM_TOKEN = { value = "GHE_NPM_TOKEN", env = false }
-GH_TOKEN = { value = "GITHUB_ENTERPISE_TOKEN", env = false }
+GH_TOKEN = { value = "GITHUB_ENTERPRISE_TOKEN", env = false }
 GH_HOST = { value = "GITHUB_ENTERPRISE_HOST", env = false }
 
 [profiles.claude-api.secrets]

@@ -51,6 +51,25 @@
         settings = {
           user = { inherit (accounts.${defaultHost}) name email; };
           init.defaultBranch = "main";
+          # A new branch's first `git push` sets its upstream (agents push
+          # worktree branches without -u).
+          push.autoSetupRemote = true;
+          # `git pull` rebases local commits instead of asking how to reconcile
+          # (or merging); uncommitted changes are stashed around a rebase, and
+          # branches stacked on the rebased one move with it.
+          pull.rebase = true;
+          rebase.autoStash = true;
+          rebase.updateRefs = true;
+          # Remote branches deleted upstream go on fetch.
+          fetch.prune = true;
+          # Diffs that follow moved code and conflicts that show the base.
+          diff.algorithm = "histogram";
+          diff.colorMoved = "default";
+          merge.conflictStyle = "zdiff3";
+          # Resolve a conflict once; replay the resolution when it comes back.
+          rerere.enabled = true;
+          branch.sort = "-committerdate";
+          tag.sort = "version:refname";
         };
         includes = lib.concatMap (
           host:
