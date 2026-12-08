@@ -27,6 +27,11 @@ let
 
   pinnedPiPackages = map fetchPiPackage [
     {
+      name = "pi-open-tui";
+      version = "0.4.10";
+      integrity = "sha512-feKaxcrfnVlAI0a6nU3NexBTEdE29pCmrDFv4c5JUhC+GZ20iGcR4d3X/MV72SuCUsQyNjYpegDQaNq17QrfTQ==";
+    }
+    {
       name = "@nothumanwork/pi-worktree";
       version = "0.1.0";
       integrity = "sha512-//SQujyV5Ukt6FQ1PmTqjXJi05PyvyEY3BHpkpF7/6/Jc170P1auMcAdGY9Fy6kzsumFZRFFpSglQlhsiV+Cag==";
@@ -35,6 +40,11 @@ let
       name = "@nothumanwork/pi-idle-compaction";
       version = "0.1.0";
       integrity = "sha512-BSbpdZUa4PKEdsndDDlY9Wj8FVA8EZ6Fv+5XHrME3kC18nrrTH4LC3tfX1ViPDt1GWDSdseN2fz0dsCCxC3aYg==";
+    }
+    {
+      name = "@nothumanwork/pi-context-management";
+      version = "0.1.1";
+      integrity = "sha512-iTOJ31Lw5RYa8/zBiJurFtYA03wjJRlNz8gCtQ0NJOWZZflTaaT1KPU1pizaFKTM5eqjpXLuNFyT+kCX3IYcpA==";
     }
   ];
 
