@@ -4,7 +4,7 @@ classes:
   - homeManager
 name: modules/home/pi.nix
 run: nix run .#pi
-status: committed
+status: removed 2026-12-09
 CONFIGURES:
   - "[[Tool/pi]]"
   - "[[Tool/radius]]"

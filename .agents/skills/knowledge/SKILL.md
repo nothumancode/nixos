@@ -24,18 +24,18 @@ has the store open. relate's own skill covers Cypher and the CLI.
 - `brain brief` prints conventions and preferences in full, the open items,
   and an index of every decision, gotcha and fact with what each is about.
   Read it before working here.
-- One note: `cat .brain/Learning/got-fnox-glob.md`. Search: `rg -i zscaler .brain`.
+- One note: `cat .brain/Learning/got-zscaler-fetchers.md`. Search: `rg -i zscaler .brain`.
 - What is known about something:
 
   ```sh
-  brain --read-only "MATCH (l:Learning)-[:ABOUT]->(x {name: 'modules/home/neovim/default.nix'})
+  brain --read-only "MATCH (l:Learning)-[:ABOUT]->(x {name: 'modules/home/gh.nix'})
     RETURN l.kind, l.name, l.title, l.body"
   ```
 
 - By topic: `MATCH (l:Learning)-[:TAGGED]->(:Topic {name: 'tls'}) RETURN l.title, l.body`.
   The topics: `MATCH (t:Topic) RETURN t.name`.
 - Why something is the way it is: `MATCH (s:Session)-[:PRODUCED]->(l:Learning
-  {name: 'dec-keep-neovim'}) RETURN s.date, s.request, s.body`.
+  {name: 'dec-minimal-home'}) RETURN s.date, s.request, s.body`.
 
 Pass `--read-only` for reads. Output is TOON for agents; add `--json` to parse it.
 
@@ -92,7 +92,7 @@ CALL (l) { MATCH (s:Session {name: $p.session}) MERGE (s)-[:PRODUCED]->(l) }
 RETURN l.name, [(l)-[:ABOUT]->(x) | x.name] AS about, [(l)-[:TAGGED]->(t) | t.name] AS topics' <<'EOF'
 {"name": "got-example", "kind": "Gotcha", "title": "The fact in one line.",
  "body": "What happens, why, and what to do.", "confirmed": "2026-12-04",
- "about": ["Tool/fnox", "Module/modules/home/fnox.nix"], "topics": ["secrets"],
+ "about": ["Tool/doppler", "Module/modules/home/doppler.nix"], "topics": ["secrets"],
  "session": "01a23d61"}
 EOF
 ```

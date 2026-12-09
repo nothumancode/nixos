@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, pkgs, ... }:
 let
   accounts = {
     "github.com" = {
@@ -32,6 +32,7 @@ in
 
   programs.git = {
     enable = true;
+    package = pkgs.gitMinimal;
     settings = {
       user = { inherit (accounts.${defaultHost}) name email; };
       init.defaultBranch = "main";

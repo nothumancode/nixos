@@ -4,7 +4,7 @@ classes:
   - homeManager
 name: modules/home/fnox.nix
 run: nix run .#fnox
-status: uncommitted (2026-12-03)
+status: removed 2026-12-09
 CONFIGURES:
   - "[[Tool/fnox]]"
 NEEDS_SECRET:

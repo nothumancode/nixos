@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Fact
 name: dec-sandbox-image-contents
-status: current
+status: superseded
 title: "Sandbox image: pinned pi npm packages, local nixpkgs registry, base tools"
 ABOUT:
   - "[[Host/sandbox]]"

@@ -3,7 +3,7 @@
 # under Actions). Two kinds of update, each through update-package.yml:
 #
 #   pkgs/<name>     each package with an update.sh (pkgs/<name>/update.sh):
-#                   relate, fnox, ...
+#                   relate, ...
 #   flake-inputs    `nix flake update`: nixpkgs (most tools), llm-agents
 #                   (Claude Code, pi), Home Manager and the other inputs.
 #

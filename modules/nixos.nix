@@ -29,6 +29,10 @@ in
     pkgs.curl
     pkgs.gnupg
   ];
+  environment.defaultPackages = [
+    pkgs.rsync
+    pkgs.strace
+  ];
 
   documentation.nixos.enable = false;
 

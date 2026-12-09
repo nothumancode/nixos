@@ -3,7 +3,7 @@ type: Package
 name: fnox
 path: pkgs/fnox
 source: upstream release binaries (static Linux build, Apple-silicon build)
-status: committed
+status: removed 2026-12-09
 update: pkgs/fnox/update.sh [version], then rebuild
 PROVIDES:
   - "[[Tool/fnox]]"

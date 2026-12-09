@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-04
 kind: Gotcha
 name: got-fnox-logs
-status: current
+status: superseded
 title: fnox proxy logs draw over TUIs; fnox has no flag to silence them
 ABOUT:
   - "[[Command/fnox-verbose]]"

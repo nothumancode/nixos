@@ -120,10 +120,11 @@ jobs:
       matrix:
         runner: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.runner }}
-    # macOS doesn't hold an update back, for now: main's macOS build has failed
-    # since 2026-12-03 (capnweb-shell's tests, from the capnshell input, fail
-    # on Darwin) and no Mac uses this configuration yet. Its result shows at the
-    # top of the pull request instead. Drop this once main builds on macOS.
+    # macOS doesn't hold an update back, for now: main's macOS build failed
+    # from 2026-12-03 (capnweb-shell's tests, from the capnshell input, fail
+    # on Darwin) and no Mac uses this configuration yet. The capnshell input is
+    # gone since 2026-12-09. Its result shows at the top of the pull request
+    # instead. Drop this once main builds on macOS.
     continue-on-error: ${{ matrix.runner == 'macos-latest' }}
     timeout-minutes: 180
     permissions:

@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-08
 kind: Fact
 name: fact-relate-module
-status: current
+status: superseded
 title: relate is in core.nix for the knowledge graph
 ABOUT:
   - "[[Module/modules/home/relate.nix]]"

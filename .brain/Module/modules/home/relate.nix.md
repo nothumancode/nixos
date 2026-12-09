@@ -4,7 +4,7 @@ classes:
   - homeManager
 name: modules/home/relate.nix
 run: nix run .#relate
-status: committed
+status: removed 2026-12-09
 CONFIGURES:
   - "[[Tool/relate]]"
 USES:

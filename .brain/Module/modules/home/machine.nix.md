@@ -3,7 +3,7 @@ type: Module
 classes:
   - homeManager
 name: modules/home/machine.nix
-status: uncommitted (2026-12-08)
+status: uncommitted (2026-12-09)
 ---
 
-Every machine's user: core.nix plus cachix (cache-push), cns, doppler, mise, rex, age, gcloud and the link from ~/.config/fnox/config.toml to ~/nixos/fnox.toml.
+Every machine's Home Manager config: core.nix plus doppler.nix.

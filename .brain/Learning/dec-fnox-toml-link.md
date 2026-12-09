@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Decision
 name: dec-fnox-toml-link
-status: current
+status: superseded
 title: fnox.toml in the repo, linked to ~/.config/fnox/config.toml
 ABOUT:
   - "[[Module/modules/home/machine.nix]]"

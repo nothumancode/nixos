@@ -1,10 +1,13 @@
 {
-  imports = [ ../../modules/home/core.nix ];
+  imports = [
+    ../../modules/home/core.nix
+    ../../modules/home/micro
+  ];
 
   home.username = "root";
   home.homeDirectory = "/root";
 
-  programs.neovim.languageTools = false;
+  programs.micro.languageTools = false;
 
   home.sessionVariables.IS_SANDBOX = "1";
 }

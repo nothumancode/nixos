@@ -4,7 +4,7 @@ classes:
   - homeManager
 name: modules/home/neovim/default.nix
 run: nix run .#neovim
-status: committed
+status: removed 2026-12-09
 CONFIGURES:
   - "[[Tool/basedpyright]]"
   - "[[Tool/neovim]]"

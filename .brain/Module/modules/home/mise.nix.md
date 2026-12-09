@@ -3,7 +3,7 @@ type: Module
 classes:
   - homeManager
 name: modules/home/mise.nix
-status: applied
+status: removed 2026-12-09
 CONFIGURES:
   - "[[Tool/mise]]"
 ---

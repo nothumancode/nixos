@@ -14,7 +14,7 @@ which coding agents read before changing a file and answer from when asked.
 
 ```
 flake.nix               inputs, the machines, packages, checks, templates
-hosts/wsl.nix           nixosConfigurations.rodat, NixOS-WSL: WSL, Zscaler and the Windows Rex CLI
+hosts/wsl.nix           nixosConfigurations.rodat, NixOS-WSL: WSL and Zscaler
 hosts/beelink/          nixosConfigurations.beelink, a NixOS desktop whose user is tomas
 hosts/sandbox/          the sandbox image for Modal and Vercel; see Sandboxes below
 modules/common.nix      NixOS hosts and the Macs: Nix, binary caches, nh and `rebuild`, fonts, the user's Home Manager config
@@ -22,58 +22,36 @@ modules/nixos.nix       every NixOS host: common.nix, the user, Docker, Nix daem
 modules/darwin.nix      the Macs (darwinConfigurations.studio and .mini), which differ only in name
 modules/zscaler/        opt-in trust for the Zscaler root CA on NixOS (`zscaler.enable`)
 modules/caches.nix      the binary caches every machine pulls from; see Binary caches below
-modules/home/core.nix   the portable part: bash and zsh, git/gh, Neovim, Claude Code, Codex, pi, wit, fnox, relate, direnv, CLI tools
-modules/home/machine.nix   every machine: core plus secrets, cache-push, gcloud, Doppler, mise, Rex, cns
-modules/home/           one Home Manager module per feature (claude.nix, pi.nix, neovim/, ...), imported by core.nix or machine.nix
-packages.nix            `nix run .#<name>`: the agents with this config, fnox and relate
-pkgs/                   programs nixpkgs lags on (fnox, relate: upstream's release binaries), each updated by its `update.sh`
+modules/home/core.nix   the portable part: bash and zsh, git/gh, micro, Claude Code, pi, direnv, rg, fd, jq; no language runtimes
+modules/home/machine.nix   every machine: core plus atuin and Doppler
+modules/home/           one Home Manager module per feature (gh.nix, micro/, atuin.nix, doppler.nix), imported by core.nix or machine.nix
+packages.nix            `nix run .#<name>`: the programs in pkgs/
+pkgs/                   programs nixpkgs lags on (relate: upstream's release binary), each updated by its `update.sh`
 templates/              flake templates for new projects; see Templates below
-fnox.toml               global fnox config and encrypted secrets; see Secrets below
 .agents/skills/         instructions for coding agents (also linked from .claude/skills/): config-notes, machine-setup, knowledge
 .brain/                 what agents learned that the code doesn't show: a Relate knowledge graph as markdown notes; see AGENTS.md
 .github/workflows/      CI: builds every configuration and pushes it to the binary cache, tests the templates
 ```
 
-The config holds what every machine needs whatever the project: shells, git,
-the editor, the agents, secrets and Nix. A project's own toolchain and tools
-(Bun, Rust, devenv, dotenvx, ...) come from its dev shell, which direnv loads
-when you `cd` in; the [templates](#templates) set one up. For a tool you need
-once: `nix run nixpkgs#<tool>`.
+The config holds what every machine needs whatever the project: shells and
+their history, git, the editor, the agents (Claude Code and pi), Doppler and
+Nix. No language
+runtime or package manager is on PATH: Python, Node.js, uv, Bun, Rust, a
+database and the like come from a project's dev shell, which direnv loads when
+you `cd` in; the [templates](#templates) set one up. The Home Manager build
+fails if one of them reaches PATH (`modules/home/core.nix` lists the names).
+For a tool you need once: `nix run nixpkgs#<tool>`.
 
-`modules/home/relate.nix` installs the [Relate](https://relatedb.ai) CLI and
-gives Claude Code, Codex and pi its skills: the one bundled in the binary and
-four [task guides](https://relatedb.ai/skills/) (agent memory, GraphRAG, schema
-design, query tuning), pinned in `pkgs/relate/skills.json`.
-
-mise is installed by upstream's native installers
-([bash](https://mise.run/bash), [zsh](https://mise.run/zsh)), which Home Manager
-runs when the binary or a shell's hook is missing. The first activation needs
-network access. They write `~/.local/bin/mise` and a writable `.bashrc` and
-`.zshrc` under `$XDG_STATE_HOME/mise-installer` (normally
-`~/.local/state/mise-installer`). The managed `~/.bashrc` and `~/.zshrc` source
-them; opening a shell never runs the installer. Another flake's Home Manager
-can use the module alone: `imports = [ inputs.nixos.homeManagerModules.mise ];`
-with this repo as the input `nixos`.
-
-Claude Code, Codex and pi also run with this config without installing
-anything, here or on any machine with Nix:
-
-```sh
-nix run .#claude -- <args>    # elsewhere: nix run github:nothumancode/nixos#claude -- <args>
-nix run .#codex -- <args>     # elsewhere: nix run github:nothumancode/nixos#codex -- <args>
-nix run .#pi -- <args>        # elsewhere: nix run github:nothumancode/nixos#pi -- <args>
-```
-
-They leave your own config alone: each keeps its directory in
-`~/.local/state/nix-run/<name>`, apart from `~/.claude`, `~/.codex` and
-`~/.pi/agent`, so sign in again there (`/login`, or the providers' API keys).
-`nix run .#fnox` and `nix run .#relate` run upstream's current releases.
-`packages.nix` defines them all, and CI caches each one.
+Claude Code and pi come from
+[llm-agents](https://github.com/numtide/llm-agents.nix), prebuilt in numtide's
+cache, with no settings of ours: sign in with `/login`, and each keeps its
+config where it puts it (`~/.claude`, `~/.pi`). `nix run .#relate` runs
+upstream's current [Relate](https://relatedb.ai) release, which agents use to
+read and write `.brain`.
 
 After the first switch, `rebuild` applies changes: `nh os switch` on NixOS,
-`nh darwin switch` on the Macs. Then `cache-push` uploads the result to our
-binary cache. The checkout is expected at `~/nixos`. Once a week `nh clean`
-deletes old generations (keeping the last 5 and the last 14 days'), collects
+`nh darwin switch` on the Macs. The checkout is expected at `~/nixos`. Once a
+week `nh clean` deletes old generations (keeping the last 5 and the last 14 days'), collects
 garbage and deduplicates the store; GC roots such as `result` links and
 direnv's dev shells stay (`modules/common.nix`).
 
@@ -81,8 +59,8 @@ direnv's dev shells stay (`modules/common.nix`).
 
 Ask an agent. In `~/nixos`, start `claude` or `pi` and say "set up this
 machine". The `machine-setup` skill checks what's missing, does what it can, and
-hands you one step at a time: installing the config, Zscaler, GitHub, gcloud,
-secrets, Claude, pi, Docker, fonts. Ask the same when a login or service seems
+hands you one step at a time: installing the config, Zscaler, GitHub, Doppler,
+Claude, pi, Docker, fonts. Ask the same when a login or service seems
 broken.
 
 A new machine has neither the repo nor an agent yet. Either ask an agent on a
@@ -102,40 +80,53 @@ no dry run: it leaves the boot default unchanged, but applies Home Manager to
 `/home/tomas` at once, and Home Manager moves the dotfiles it replaces to
 `*.hm-backup`. Back up important dotfiles and review what the old configuration
 has that this one doesn't (its Home Manager desktop, SOPS secrets) first. Once
-login, sudo and your services work, run `nh os switch "$HOME/nixos#beelink"`
-and `cache-push`.
+login, sudo and your services work, run `nh os switch "$HOME/nixos#beelink"`.
 
-## Python scripts in Neovim
+## Editor
 
-For a `.py` file with a `# /// script` metadata block (PEP 723), Neovim asks
-uv for that script’s interpreter. Completion, go-to-definition and import
-diagnostics use its dependencies, independently of other files in the project.
-Opening a script does not install packages or run the script. For a new script,
-or after changing its dependencies, save it and press `Space c s` in Normal
-mode if you trust the dependencies. Pause after `Space c` to see **Sync uv
-script dependencies** in the code menu. The shortcut runs `:UvScriptSync`,
-which calls `uv sync --script` and refreshes basedpyright.
-Ordinary Python files keep their usual project environment.
+The editor is [micro](https://micro-editor.github.io) (`EDITOR` and `VISUAL`),
+with the [mlsp](https://github.com/Andriamanitra/mlsp) plugin for language
+servers and a format-on-save plugin of ours:
+
+| Language | Completion and diagnostics | Formatted on save by |
+| --- | --- | --- |
+| Nix | nil | nixfmt |
+| Python | ty | ruff |
+| TypeScript, JavaScript | TypeScript 7 (`tsc --lsp`) | the project's Biome or Prettier |
+| JSON | none | the project's Biome or Prettier |
+| Bash | words in the file; shellcheck on save | shfmt |
+
+Tab completes. A project's own Biome or Prettier (`node_modules/.bin`) wins
+over one on PATH; without either, TypeScript isn't formatted. The formatters
+come after the project's tools on micro's PATH, so a dev shell's ruff or
+nixfmt is the one that runs.
+
+In micro, Ctrl-E opens the command prompt: `format` formats now,
+`set autofmt.onsave off` stops formatting on save (`setlocal` for one file),
+and `lsp hover`, `lsp goto-definition`, `lsp find-references`, `lsp rename`
+and `lsp diagnostic-info` ask the language server. Ctrl-Z undoes a format.
+
+## Shell history
+
+[atuin](https://atuin.sh) keeps the shell history of bash and zsh in a local
+database and replaces Ctrl-R and the Up arrow with its search: Enter runs the
+chosen command, Tab puts it on the prompt to edit. `atuin import auto` brings
+in the history from before. Nothing leaves the machine until you sign in with
+`atuin register` or `atuin login`; then atuin syncs the history between
+machines, end-to-end encrypted. Sandboxes don't have it.
 
 ## Secrets
 
-Machines use fnox with GCP KMS or age. No credentials are needed to rebuild:
-decryption happens when a tool needs a secret. To set a value without putting
-it in shell history, run `fnox set NAME` from `~/nixos` and enter it at the
-hidden prompt. For a secret not exported by fnox, pass it only to the command
-that needs it, e.g. `GHE_NPM_TOKEN="$(fnox get GHE_NPM_TOKEN)" npm install`.
+Doppler holds the secrets; nothing in this config holds or needs one, so
+rebuilding needs no login. Sign in once per machine with `doppler login`, then
+pick a project and config for a directory with `doppler setup`.
+`doppler run -- <command>` runs a command with that config's secrets as
+environment variables. For a command that needs just one, pass it alone:
+`TOKEN="$(doppler secrets get TOKEN --plain)" my-command` (`-p` picks another
+project, `-c` another config).
 
-Edit `~/nixos/fnox.toml` to change fnox's global configuration. Home Manager
-links `~/.config/fnox/config.toml` to that file; edits need no rebuild. Keep
-plaintext secrets out of it: use encrypted values or provider references instead.
-fnox itself is upstream's release binary, not nixpkgs' older build;
-`pkgs/fnox/update.sh` moves it to the latest release, then `rebuild`.
-
-On machines with Doppler, `dg KEY` prints one secret in plain text.
-It uses Doppler’s usual scope; override the project with `-p` or the config
-with `-c`. For example: `TOKEN="$(dg TOKEN -c dev)" my-command`.
-
-`pi` and `claude` launch directly and inherit the calling shell’s environment.
+Other tools sign in by themselves: `/login` in Claude Code and pi,
+`gh auth login` for GitHub.
 
 ## Binary caches
 
@@ -145,14 +136,8 @@ Every machine pulls from the caches in `modules/caches.nix`: numtide's
 in the system's `nix.conf`. Add new caches to that file only, and don't use
 `cachix use`.
 
-After every `rebuild`, run `cache-push`. It uploads the running NixOS or
-nix-darwin system with everything it needs, except what nixos-rodat or
-cache.nixos.org already has.
-`cache-push ./result` pushes other builds. It authenticates with
-`CACHIX_AUTH_TOKEN` from the environment or, if unset, from the global fnox config.
-
-CI (`.github/workflows/build.yml`) does the same on GitHub for every push to
-main and every pull request. It builds each configuration and package in the
+CI (`.github/workflows/build.yml`) fills our cache on every push to main and
+every pull request. It builds each configuration and package in the
 flake's `checks` on a runner of its system (Ubuntu for x86_64-linux, macOS for
 aarch64-darwin), skips any already in the cache, and pushes the rest. It needs the
 repository secret `CACHIX_AUTH_TOKEN`. The cache is public: anyone with a
@@ -193,8 +178,8 @@ templates change and weekly, because a new project locks the latest inputs.
 ## Sandboxes
 
 `hosts/sandbox` builds an image for Modal and Vercel sandboxes: the portable
-core (bash and zsh, Neovim, Claude Code, Codex, pi, gh, fnox, Nix) for root, with
-Home Manager's files already linked, so a sandbox starts with nothing to
+core (bash and zsh, git and gh, micro without its language servers, Claude Code,
+pi, direnv, Nix) for root, with Home Manager's files already linked, so a sandbox starts with nothing to
 install or activate. Projects bring their own tools with `nix develop`. CI publishes the image on every push to main
 (`.github/workflows/sandbox-image.yml`), tagged with the commit and `latest`.
 Pin the commit tag for reproducible sandboxes.
@@ -204,8 +189,7 @@ Pin the commit tag for reproducible sandboxes.
   once the workflow's VCR variables are set.
 
 Secrets come from the platform as environment variables (Modal Secrets,
-Vercel `env`), and each is optional: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`,
-`OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `RADIUS_API_KEY` (pi and its Radius MCP
-server), `GH_TOKEN`, `FNOX_AGE_KEY` (fnox, for a project's age-encrypted
-`fnox.toml`). To try it locally:
+Vercel `env`), and each is optional: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`
+(Claude Code), `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `OPENROUTER_API_KEY`
+(pi), `GH_TOKEN` (gh and git). To try it locally:
 `nix build .#sandbox-image && ./result | docker load`.

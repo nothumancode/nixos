@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-08
 kind: Decision
 name: dec-tooling-cut
-status: current
+status: superseded
 title: |-
   Removed 2026-12-08: tmux, dotenvx with op, mcpfs, lazy bun and devenv, yazi, bat, eza, and the nix run packages for Neovim and tmux
 ABOUT:

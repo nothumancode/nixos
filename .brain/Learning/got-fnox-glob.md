@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Gotcha
 name: got-fnox-glob
-status: current
+status: superseded
 title: fnox proxy path `*` matches one segment only
 ABOUT:
   - "[[Secret/OPENROUTER_API_KEY]]"

@@ -1,6 +1,6 @@
 ---
 name: machine-setup
-description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, or a Mac with nix-darwin). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config and pushing it to our Cachix cache (nixos-rodat), and every login and per-machine step (GitHub, gcloud, fnox, Cachix, Claude Code, pi, the npm registry, Docker, cns, Rex, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
+description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, or a Mac with nix-darwin). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config, and every login and per-machine step (GitHub, Claude Code, pi, Doppler, Docker, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
 ---
 
 # Machine setup
@@ -21,8 +21,8 @@ can yourself, and give them one step at a time for the rest.
 2. Fix `todo` items from the top, because later items often wait on earlier ones
    (`skip`). Re-run the doctor after each fix. Mention `warn` lines without insisting.
    You're done when nothing is `todo`.
-3. Do the steps that need no human yourself: rebuilding, `cache-push`, restarting
-   services, editing the repo, checking. Hand over anything that needs a browser, a secret typed at a
+3. Do the steps that need no human yourself: rebuilding, restarting services,
+   editing the repo, checking. Hand over anything that needs a browser, a secret typed at a
    prompt, Windows (PowerShell or Explorer), or a sudo password. Give the exact
    command and one line on what it's for, then wait until they say it's done.
 4. Finish with a short summary: what's done, anything left, and whether they need to
@@ -39,12 +39,10 @@ can yourself, and give them one step at a time for the rest.
 - Use `sudo` only if `sudo -n true` succeeds. Otherwise give the command to the user.
 - Don't commit or push unless asked. You may add a machine entry under `hosts/` when
   setup needs one (see [config](#config)), but tell the user.
-- After every successful switch or `rebuild`, run `cache-push` so other machines
-  download what this one built (see [cache-push](#cache-push)). Never skip the
-  binary caches: [binary-caches](#binary-caches) and the Cachix items are `todo`,
-  not optional.
+- Never skip the binary caches: [binary-caches](#binary-caches) is `todo`, not
+  optional.
 - After a rebuild, open a new terminal for changed environment variables and
-  group memberships. Changes to secrets in `fnox.toml` don't need a rebuild.
+  group memberships.
 - Anything that restarts WSL (`wsl -t`, `wsl --shutdown`) also ends this agent
   session. Say so before handing it over, and tell the user to run the doctor
   again afterwards.
@@ -117,11 +115,6 @@ On NixOS and macOS, `nh` builds as the user and uses sudo only to activate. Plai
 
 ## Items
 
-### systemd-user
-cns runs as a systemd user service. On macOS it's a launchd agent, which
-needs nothing set up, so the doctor reports `user-services` instead.
-- Headless machines: `loginctl enable-linger $USER`.
-
 ### nix
 - Macs: the official installer,
   `sh <(curl --proto '=https' --tlsv1.2 -L https://nixos.org/nix/install)`. Not
@@ -157,7 +150,7 @@ Trust it:
   cat /etc/ssl/certs/ca-certificates.crt ~/zscaler-root.crt > ~/ca-bundle.crt
   sudo systemctl set-environment NIX_SSL_CERT_FILE=$HOME/ca-bundle.crt && sudo systemctl restart nix-daemon
   export NIX_SSL_CERT_FILE=~/ca-bundle.crt SSL_CERT_FILE=~/ca-bundle.crt GIT_SSL_CAINFO=~/ca-bundle.crt \
-    NODE_EXTRA_CA_CERTS=~/ca-bundle.crt CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE=~/ca-bundle.crt
+    NODE_EXTRA_CA_CERTS=~/ca-bundle.crt
   ```
 
   After the first switch: `sudo systemctl unset-environment NIX_SSL_CERT_FILE` and
@@ -178,8 +171,8 @@ nix shell nixpkgs#gh nixpkgs#git -c gh repo clone nothumancode/nixos ~/nixos
 ### binary-caches
 Every machine pulls from the caches in `modules/caches.nix`, the only
 list of them: numtide's (Claude Code and pi), nixpkgs-python's (CPython for
-projects from the uv template) and our own nixos-rodat (whatever `cache-push`
-uploaded from any machine). Without them a switch rebuilds what was
+projects from the uv template) and our own nixos-rodat (every configuration and
+package, which CI builds and uploads). Without them a switch rebuilds what was
 already built.
 
 `modules/common.nix` adds them to the system's `nix.conf`, so the first switch or
@@ -200,8 +193,7 @@ trust. Don't run `cachix use` either. To add a cache, add it to
   - New NixOS host: save the installer's `hardware-configuration.nix` (from
     `/etc/nixos`) as `hosts/<name>/hardware.nix`, add this `default.nix` beside
     it, and list the host under `nixosConfigurations` in `flake.nix`:
-    `<name> = nixos "<name>" { module = ./hosts/<name>; };` (with
-    `user = "<user>";` if the user isn't rodat, as for the Beelink).
+    `<name> = ./hosts/<name>;`.
 
     ```nix
     {
@@ -211,10 +203,13 @@ trust. Don't run `cachix use` either. To add a cache, add it to
       networking.hostName = "<name>";
       boot.loader.systemd-boot.enable = true;
       boot.loader.efi.canTouchEfiVariables = true;
-      # zscaler.enable = true;   # on the work network
-      system.stateVersion = "26.05"; # the NixOS release first installed; never change it
+      system.stateVersion = "26.05";
     }
     ```
+
+    `system.stateVersion` is the NixOS release first installed; never change
+    it. Add `zscaler.enable = true;` on the work network, and
+    `host.user = "<user>";` if the user isn't rodat, as `hosts/beelink` does.
 
     A user created by the installer keeps its password; otherwise run
     `sudo passwd <user>`. A machine that already runs NixOS keeps only what this
@@ -245,45 +240,19 @@ The user runs `gh auth login --hostname <host> --git-protocol https --web`. Use 
 work account for `leadforensics.ghe.com`. git uses gh for HTTPS credentials, and
 `modules/home/gh.nix` picks the commit identity from each repo's remote.
 
-### gcloud
-The user runs `gcloud auth login`, with the account that has access to the
-`default-rodat` project (itstomasroda@gmail.com). If no browser opens, use the URL
-it prints.
-
-### gcloud-project
-`gcloud config set project default-rodat`
-
-### adc
-For fnox's GCP KMS provider, run `gcloud auth application-default login` with
-an account that can use the key configured in `fnox.toml`. This is not required
-for the first switch or to decrypt with a matching age identity.
-
-### npm-registry
-The registry only accepts a **classic** personal access token with
-`read:packages`; gh's token doesn't work. The user creates one at
-https://leadforensics.ghe.com/settings/tokens/new (classic), then runs
-`fnox set GHE_NPM_TOKEN` in `~/nixos` and enters it at the hidden prompt.
-Pass it just to npm: `GHE_NPM_TOKEN="$(fnox get GHE_NPM_TOKEN)" npm install`.
-
-### cachix
-`cache-push` reads `CACHIX_AUTH_TOKEN` from the environment or fnox. If cachix.org
-rejects it, the user creates a personal token at
-https://app.cachix.org/personal-auth-tokens (the doctor's check only accepts personal
-tokens), then runs `fnox set CACHIX_AUTH_TOKEN` in `~/nixos`.
-
-### cache-push
-The running system isn't in
-nixos-rodat.cachix.org yet. Run `cache-push` yourself; it needs no sudo. It uploads
-only paths that are in neither nixos-rodat nor cache.nixos.org, so after the first
-push it's usually quick. `cache-push <path>` pushes other builds, such as `./result`.
-
 ### claude
 The user runs `claude auth login`, with the claude.ai subscription.
 
 ### pi
-The user runs `pi auth login <provider>`. openai and radius sign in through the
-browser; add `--no-browser` for a device code. openrouter asks for its API key at a
-hidden prompt.
+pi has no settings from this config. "No provider chosen yet": the user starts
+`pi` and picks a model with `/login` and `/model`. For a provider the doctor
+names, the user runs `pi auth login <provider>`; providers that sign in through
+the browser take `--no-browser` for a device code, and API-key providers ask for
+the key at a hidden prompt.
+
+### doppler
+The user runs `doppler login`, then `doppler setup` in a project directory to
+pick its Doppler project and config. Credentials stay outside Nix.
 
 ### docker-group
 The user is in the `docker` group, but this session started before that. Open a
@@ -295,21 +264,7 @@ including this agent.
 Only on NixOS; on a Mac the user installs Docker Desktop or OrbStack. Read `systemctl status docker` and `journalctl -u docker -n 30`. On
 WSL, a warning that the CLI talks to another engine means Docker Desktop's
 integration is on for this distro. Turn it off in Docker Desktop under Settings >
-Resources > WSL integration (see the comment in `hosts/wsl.nix`).
-
-### cns
-`cns.service` runs the cns daemon (`modules/home/cns.nix`); on macOS it's the
-launchd agent `com.thehumanworks.cns`. Run `cns doctor` and read
-`journalctl --user -u cns -n 20`. On WSL, "Port ... is in use" with no process
-here holding it means another distro's daemon: WSL2 distros share one network stack,
-so give this machine's daemon its own `services.cns.port`, as `hosts/wsl.nix` does.
-Don't run `cns up --install`. Pairing devices (`cns pair`) is up to the user.
-
-### rex
-On the NixOS-WSL host, `rex` runs the Windows `rex.exe` selected in
-`hosts/wsl.nix`. Check `rex whoami --json`: the Windows endpoint starts
-with `npipe:`. The distro's separate Linux `rex.service` serves the `cns`
-forward; restarting it won't fix the Windows client. Other hosts use native Rex.
+Resources > WSL integration (see `hosts/wsl.nix` in the config-notes skill).
 
 ### font-windows
 Windows terminals need GeistMono Nerd Font installed on Windows. Copy it to the

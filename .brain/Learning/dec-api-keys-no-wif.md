@@ -1,13 +1,13 @@
 ---
 type: Learning
-confirmed: 2026-12-03
+confirmed: 2026-12-09
 kind: Decision
 name: dec-api-keys-no-wif
 status: current
-title: Agents authenticate with API keys; Anthropic WIF removed on purpose
+title: Agents sign in or use API keys; Anthropic WIF removed on purpose
 ABOUT:
   - "[[Tool/claude-code]]"
-  - "[[Tool/fnox]]"
+  - "[[Tool/pi]]"
 RECORDED_IN:
   - "[[Document/ledger]]"
 TAGGED:
@@ -15,4 +15,4 @@ TAGGED:
   - "[[Topic/secrets]]"
 ---
 
-fnox on machines, the platform's secrets in sandboxes. claude-wif.nix (GCP Workload Identity Federation for Claude) was removed; don't bring it back.
+On machines the user signs in to each tool; nothing injects keys (dec-minimal-home). Sandboxes get keys from the platform's secrets. claude-wif.nix (GCP Workload Identity Federation for Claude) was removed; don't bring it back.

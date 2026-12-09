@@ -4,7 +4,7 @@ classes:
   - homeManager
 name: modules/home/claude.nix
 run: nix run .#claude
-status: committed
+status: removed 2026-12-09
 CONFIGURES:
   - "[[Tool/claude-code]]"
 NEEDS_SECRET:

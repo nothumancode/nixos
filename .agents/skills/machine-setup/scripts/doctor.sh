@@ -64,18 +64,6 @@ fi
 # --- Bootstrap ----------------------------------------------------------------
 section Bootstrap
 
-# User services (such as cns) run under systemd on Linux and launchd on macOS.
-user_services=false
-if $darwin; then
-  user_services=true
-  line ok user-services "launchd runs user agents"
-elif [[ $(systemctl --user is-system-running 2>/dev/null) =~ ^(running|degraded|starting)$ ]]; then
-  user_services=true
-  line ok systemd-user "user services can run"
-else
-  line todo systemd-user "no systemd user manager (cns needs one)"
-fi
-
 nix_ok=false
 if have nix; then
   if ! limit nix --extra-experimental-features nix-command store info >/dev/null 2>&1; then
@@ -222,28 +210,6 @@ else
   line skip gh "not installed yet (comes with the config)"
 fi
 
-if have gcloud; then
-  account=$(gcloud auth list --filter=status:ACTIVE --format='value(account)' 2>/dev/null)
-  if [[ -n $account ]] && limit gcloud auth print-access-token --verbosity=error >/dev/null 2>&1; then
-    line ok gcloud "$account"
-  else
-    line todo gcloud "not logged in${account:+ (the login for $account no longer works)}"
-  fi
-  project=$(gcloud config get project 2>/dev/null)
-  if [[ $project == default-rodat ]]; then
-    line ok gcloud-project "default-rodat"
-  else
-    line todo gcloud-project "the default project is ${project:-unset}, not default-rodat"
-  fi
-  if limit gcloud auth application-default print-access-token >/dev/null 2>&1; then
-    line ok adc "Application Default Credentials work"
-  else
-    line warn adc "no working Application Default Credentials for fnox’s GCP KMS provider"
-  fi
-else
-  line skip gcloud "not installed yet (comes with the config)"
-fi
-
 if have claude; then
   status=$(limit claude auth status 2>/dev/null)
   if grep -q '"loggedIn": *true' <<<"$status"; then
@@ -255,9 +221,14 @@ else
   line skip claude "not installed yet (comes with the config)"
 fi
 
-if have pi && have jq && [[ -r $HOME/.pi/agent/settings.json ]]; then
-  # The providers of the default and enabled models in modules/home/pi.nix.
+if ! have pi; then
+  line skip pi "not installed yet (comes with the config)"
+elif ! have jq || [[ ! -r $HOME/.pi/agent/settings.json ]]; then
+  line todo pi "no provider chosen yet"
+else
+  # The providers of the default and enabled models in pi's own settings.
   providers=$(jq -r '[.defaultProvider // empty] + [.enabledModels[]? | split("/")[0]] | unique[]' "$HOME/.pi/agent/settings.json")
+  [[ -n $providers ]] || line todo pi "no provider chosen yet"
   for p in $providers; do
     state=$(limit pi auth check --provider "$p" --json 2>/dev/null | jq -r '.status // empty' 2>/dev/null)
     if [[ $state == ready ]]; then
@@ -266,58 +237,20 @@ if have pi && have jq && [[ -r $HOME/.pi/agent/settings.json ]]; then
       line todo "pi:$p" "${state:-no answer}"
     fi
   done
-else
-  line skip pi "not installed yet (comes with the config)"
 fi
 
-# --- Secrets and services -----------------------------------------------------
-section "Secrets and services"
-
-# Read only the token being tested, from the machine config rather than the
-# current project's fnox.toml. Capture stdout; never log it.
-global_secret() {
-  have fnox && limit fnox --config "${XDG_CONFIG_HOME:-$HOME/.config}/fnox/config.toml" \
-    --non-interactive --if-missing error get "$1" 2>/dev/null
-}
-
-if ! have npm; then
-  line skip npm-registry "needs npm"
-elif [[ -z ${GHE_NPM_TOKEN:-} ]] && ! npm_token=$(global_secret GHE_NPM_TOKEN); then
-  line todo npm-registry "no GHE_NPM_TOKEN in the environment or fnox"
-else
-  if GHE_NPM_TOKEN=${GHE_NPM_TOKEN:-$npm_token} limit npm view @engineering/common-types version >/dev/null 2>&1; then
-    line ok npm-registry "npm.leadforensics.ghe.com accepts GHE_NPM_TOKEN"
+if have doppler; then
+  if limit doppler me >/dev/null 2>&1; then
+    line ok doppler "logged in"
   else
-    line todo npm-registry "npm.leadforensics.ghe.com rejects GHE_NPM_TOKEN (or is unreachable)"
+    line todo doppler "not logged in"
   fi
+else
+  line skip doppler "not installed yet (comes with the config)"
 fi
 
-# Our binary cache (modules/home/cachix.nix). The token goes to curl on stdin,
-# not in its arguments, where other processes could see it.
-cachix_cache=https://nixos-rodat.cachix.org
-cachix_ok=false
-if ! have curl; then
-  line skip cachix "needs curl"
-elif [[ -z ${CACHIX_AUTH_TOKEN:-} ]] && ! cachix_token=$(global_secret CACHIX_AUTH_TOKEN); then
-  line todo cachix "no CACHIX_AUTH_TOKEN in the environment or fnox"
-else
-  if printf 'Authorization: Bearer %s\n' "${CACHIX_AUTH_TOKEN:-$cachix_token}" |
-    limit curl -sf -o /dev/null -H @- https://cachix.org/api/v1/user; then
-    cachix_ok=true
-    line ok cachix "cachix.org accepts CACHIX_AUTH_TOKEN"
-  else
-    line todo cachix "cachix.org rejects CACHIX_AUTH_TOKEN (or is unreachable)"
-  fi
-fi
-
-running=$(readlink -f /run/current-system 2>/dev/null)
-if ! $cachix_ok || ! have cache-push || [[ -z $running ]]; then
-  line skip cache-push "needs cachix and the config"
-elif limit curl -sf -o /dev/null "$cachix_cache/$(basename "$running" | cut -d- -f1).narinfo"; then
-  line ok cache-push "the running system is in ${cachix_cache#https://}"
-else
-  line todo cache-push "the running system isn't in ${cachix_cache#https://} yet"
-fi
+# --- Services -----------------------------------------------------------------
+section Services
 
 if $nixos; then
   if ! have docker; then
@@ -340,33 +273,6 @@ fi
 
 # --- Extras -------------------------------------------------------------------
 section Extras
-
-if ! have cns; then
-  line skip cns "comes with the config"
-elif ! $user_services; then
-  line skip cns "needs systemd-user"
-elif ! $darwin && ! systemctl --user is-active --quiet cns 2>/dev/null; then
-  line todo cns "cns.service (the paired-device daemon) isn't running"
-elif limit cns doctor >/dev/null 2>&1; then
-  line ok cns "daemon running; \`cns status\` lists pairings"
-else
-  line todo cns "\`cns doctor\` reports a problem"
-fi
-
-if have rex; then
-  rex_bin=$(readlink -f "$(command -v rex)")
-  if head -c 300 "$rex_bin" 2>/dev/null | grep -q '/mnt/'; then
-    if limit rex whoami --json >/dev/null 2>&1; then
-      line ok rex "reaches the Rex server on Windows"
-    else
-      line todo rex "can't reach the Rex server on Windows"
-    fi
-  else
-    line ok rex "native Rex installed"
-  fi
-else
-  line skip rex "comes with the config"
-fi
 
 if $wsl && have cmd.exe; then
   local_appdata=$(cd /mnt/c 2>/dev/null && cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')
