@@ -25,8 +25,8 @@ NixOS, nix-darwin and Home Manager config; `README.md` describes the layout.
   sets or reads another module's options imports it, even when something
   else already does: a path is loaded once however often it is imported.
 - Keep the config small. It holds what every machine needs whatever the
-  project: shells, git, the editor, the agents (Claude Code and pi), Doppler
-  for secrets, and Nix itself. Toolchains, package managers and tools that a
+  project: shells and their history (atuin), git, the editor, the agents
+  (Claude Code and pi), Doppler for secrets, and Nix itself. Toolchains, package managers and tools that a
   project can bring itself (Python, Node.js, uv, Bun, Rust, a database) go in
   that project's dev shell, which direnv loads (`templates/` has starting
   points), not here. No language runtime or package manager may be on PATH:
@@ -50,7 +50,8 @@ NixOS, nix-darwin and Home Manager config; `README.md` describes the layout.
 - `modules/home/core.nix` is the portable part (shells, git, the editor, the
   agents, CLI tools), which sandboxes get on its own; keep anything that needs
   a secret, a login or a background service out of it and in
-  `modules/home/machine.nix` (Doppler).
+  `modules/home/machine.nix` (Doppler), with what only people at a terminal
+  use (atuin).
 - CI (`.github/workflows/build.yml`) builds every configuration and package
   on pushes to main and on pull requests, each on a runner of its own system
   (Ubuntu, macOS), and pushes it to nixos-rodat.cachix.org, our binary cache,

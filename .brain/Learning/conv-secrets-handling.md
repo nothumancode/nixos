@@ -14,4 +14,4 @@ TAGGED:
   - "[[Topic/secrets]]"
 ---
 
-`doppler login` once per machine and `doppler setup` per project directory; `doppler run -- <cmd>` passes a config's secrets to one command, and `dg NAME` prints one for a single command (TOKEN="$(dg TOKEN)" cmd). Tools sign in by themselves (/login in Claude Code and pi, gh auth login). Nothing in the config holds a secret, so rebuilding needs no credentials. fnox, the earlier tool, was removed on 2026-12-09 (dec-minimal-home).
+`doppler login` once per machine and `doppler setup` per project directory; `doppler run -- <cmd>` passes a config's secrets to one command, and `doppler secrets get NAME --plain` prints one for a single command (TOKEN="$(doppler secrets get TOKEN --plain)" cmd); the dg helper for it was removed at the user's request on 2026-12-09. Tools sign in by themselves (/login in Claude Code and pi, gh auth login). Nothing in the config holds a secret, so rebuilding needs no credentials. fnox, the earlier tool, was removed on 2026-12-09 (dec-minimal-home).

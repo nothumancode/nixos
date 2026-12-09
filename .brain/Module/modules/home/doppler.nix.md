@@ -7,4 +7,4 @@ CONFIGURES:
   - "[[Tool/doppler]]"
 ---
 
-Installs Doppler and dg on personal machines. Login is outside Nix. The short name sg resolved to /run/wrappers/bin/sg (the system group-switching command) ahead of Home Manager on WSL.
+Installs the Doppler CLI on machines, not sandboxes. Login is outside Nix. Its dg helper was removed on 2026-12-09.

@@ -20,8 +20,7 @@ decided and what is open.
   try a better name, a `let` binding, an option with a `description`, or
   `lib.assertMsg`.
 - Don't put the note back as a comment. Comments inside generated files
-  (shell scripts, Lua, the `#USAGE` lines of `dg`) are part of the program
-  and stay.
+  (shell scripts, Lua) are part of the program and stay.
 - Two files keep their generated headers: `hosts/beelink/hardware.nix`
   (nixos-generate-config) and `templates/bun/bun.nix` (bun2nix).
 
@@ -260,7 +259,7 @@ secrets move to Doppler.
   `rebuild` is per platform (`modules/nixos.nix`, `modules/darwin.nix`).
 - Home Manager's `~/.bash_profile` already sources `~/.profile` and then
   `~/.bashrc`. Don't source `~/.bashrc` again from a login shell: that runs
-  every hook (direnv) twice.
+  every hook (direnv, atuin) twice.
 - `manual.manpages.enable = false`: `home-configuration.nix(5)` is rendered
   from every option, on each switch. Option docs:
   https://home-manager-options.extranix.com.
@@ -269,14 +268,27 @@ secrets move to Doppler.
 
 ## modules/home/machine.nix
 
-- Every machine: `core.nix` and Doppler, which needs a login.
+- Every machine: `core.nix`, Doppler, which needs a login, and atuin.
+
+## modules/home/atuin.nix
+
+- In `machine.nix`, not `core.nix`: agents in a sandbox run shells that
+  don't use the history, and atuin is about 100 MB.
+- `enter_accept = true`: atuin writes it into the `config.toml` it creates on
+  a new install, but Home Manager owns that file here, and atuin's built-in
+  default is false. Set, Enter runs the chosen command as on any other
+  install; Tab still puts it on the prompt.
+- `update_check = false`: updates come with `flake.lock`, and the check is a
+  request to atuin's server from the search screen.
+- No daemon: atuin needs it only for syncing through the daemon and for
+  capturing agent sessions (`threads`), both off. History leaves the machine
+  only after `atuin login`.
 
 ## modules/home/doppler.nix
 
 - Credentials stay outside Nix: `doppler login` on the machine.
-- The helper is `dg`, not `sg`: `sg` is the system's group-switching command
-  on Linux. `usage` validates its arguments from the `#USAGE` lines; Doppler
-  handles flags, environment and local setup.
+- The CLI alone: the `dg` helper went on 2026-12-09 at the user's request;
+  `doppler secrets get NAME --plain` does the same.
 
 ## modules/home/gh.nix
 

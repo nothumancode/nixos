@@ -8,6 +8,7 @@ title: The Home Manager config was replaced in place by a minimal one (agents, g
 ABOUT:
   - "[[Module/modules/home/core.nix]]"
   - "[[Module/modules/home/micro/default.nix]]"
+  - "[[Tool/atuin]]"
   - "[[Tool/claude-code]]"
   - "[[Tool/doppler]]"
   - "[[Tool/micro]]"
@@ -43,3 +44,5 @@ TAGGED:
 The user asked (2026-12-09) for "a very trimmed down version of this with barely nothing apart from agent tooling - the bare minimum for software development and Claude code and pi as coding agents. Secret management through doppler", from scratch, with "no language runtimes globally, so all those dependencies are forcefully project specific", and no API-key wrappers: "I login as needed to those tools". The agent first built it as a separate flake in minimal/; the user corrected: "Why inside minimal? This is a home manager replacement, not a new folder". So it replaced modules/home for every machine and the sandbox.
 
 Removed with their inputs and docs: Codex, Neovim, fnox (fnox.toml, its proxy rules, pkgs/fnox), relate's Home Manager module and skills (packages.relate stays, for the brain script), wit, cns, Rex (the WSL Windows CLI, the Beelink's LAN bridge), mise, npm's work registry, uv, python3, Node.js, gcloud, age, cachix and cache-push, fzf, wget, zip, man-db, and the agents' settings, MCP servers and pi packages. perl left NixOS's default packages. Machines only pull from nixos-rodat; CI is the only push. To bring something back, take its files from main before this change (f8592de) and say why a dev shell or nix run won't do (AGENTS.md, "Keep the config small"). Reasons per file: the config-notes skill.
+
+Later the same day the user asked: "Remove dg. Include atuin too please". dg went (`doppler secrets get NAME --plain` does the same). atuin is on every machine through machine.nix, not in the sandbox: about 90 MiB, for shell history that agents there don't use.

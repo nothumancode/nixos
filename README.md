@@ -23,8 +23,8 @@ modules/darwin.nix      the Macs (darwinConfigurations.studio and .mini), which 
 modules/zscaler/        opt-in trust for the Zscaler root CA on NixOS (`zscaler.enable`)
 modules/caches.nix      the binary caches every machine pulls from; see Binary caches below
 modules/home/core.nix   the portable part: bash and zsh, git/gh, micro, Claude Code, pi, direnv, rg, fd, jq; no language runtimes
-modules/home/machine.nix   every machine: core plus Doppler
-modules/home/           one Home Manager module per feature (gh.nix, micro/, doppler.nix), imported by core.nix or machine.nix
+modules/home/machine.nix   every machine: core plus atuin and Doppler
+modules/home/           one Home Manager module per feature (gh.nix, micro/, atuin.nix, doppler.nix), imported by core.nix or machine.nix
 packages.nix            `nix run .#<name>`: the programs in pkgs/
 pkgs/                   programs nixpkgs lags on (relate: upstream's release binary), each updated by its `update.sh`
 templates/              flake templates for new projects; see Templates below
@@ -33,8 +33,9 @@ templates/              flake templates for new projects; see Templates below
 .github/workflows/      CI: builds every configuration and pushes it to the binary cache, tests the templates
 ```
 
-The config holds what every machine needs whatever the project: shells, git,
-the editor, the agents (Claude Code and pi), Doppler and Nix. No language
+The config holds what every machine needs whatever the project: shells and
+their history, git, the editor, the agents (Claude Code and pi), Doppler and
+Nix. No language
 runtime or package manager is on PATH: Python, Node.js, uv, Bun, Rust, a
 database and the like come from a project's dev shell, which direnv loads when
 you `cd` in; the [templates](#templates) set one up. The Home Manager build
@@ -105,15 +106,24 @@ In micro, Ctrl-E opens the command prompt: `format` formats now,
 and `lsp hover`, `lsp goto-definition`, `lsp find-references`, `lsp rename`
 and `lsp diagnostic-info` ask the language server. Ctrl-Z undoes a format.
 
+## Shell history
+
+[atuin](https://atuin.sh) keeps the shell history of bash and zsh in a local
+database and replaces Ctrl-R and the Up arrow with its search: Enter runs the
+chosen command, Tab puts it on the prompt to edit. `atuin import auto` brings
+in the history from before. Nothing leaves the machine until you sign in with
+`atuin register` or `atuin login`; then atuin syncs the history between
+machines, end-to-end encrypted. Sandboxes don't have it.
+
 ## Secrets
 
 Doppler holds the secrets; nothing in this config holds or needs one, so
 rebuilding needs no login. Sign in once per machine with `doppler login`, then
 pick a project and config for a directory with `doppler setup`.
 `doppler run -- <command>` runs a command with that config's secrets as
-environment variables. `dg NAME` prints one secret in plain text, for a
-command that needs just that one: `TOKEN="$(dg TOKEN -c dev)" my-command`
-(`-p` picks another project, `-c` another config).
+environment variables. For a command that needs just one, pass it alone:
+`TOKEN="$(doppler secrets get TOKEN --plain)" my-command` (`-p` picks another
+project, `-c` another config).
 
 Other tools sign in by themselves: `/login` in Claude Code and pi,
 `gh auth login` for GitHub.

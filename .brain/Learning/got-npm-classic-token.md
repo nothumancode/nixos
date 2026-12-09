@@ -14,4 +14,4 @@ TAGGED:
   - "[[Topic/secrets]]"
 ---
 
-gh's token doesn't work. Create it at leadforensics.ghe.com settings/tokens (classic), keep it in Doppler and pass it only to npm: GHE_NPM_TOKEN="$(dg GHE_NPM_TOKEN)" npm install. The config no longer sets up the registry (npm.nix removed 2026-12-09); a project that needs it does, in its own .npmrc.
+gh's token doesn't work. Create it at leadforensics.ghe.com settings/tokens (classic), keep it in Doppler and pass it only to npm: GHE_NPM_TOKEN="$(doppler secrets get GHE_NPM_TOKEN --plain)" npm install. The config no longer sets up the registry (npm.nix removed 2026-12-09); a project that needs it does, in its own .npmrc.
