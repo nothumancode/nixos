@@ -1,0 +1,61 @@
+---
+type: Session
+agent: claude-code
+date: 2026-12-09
+name: 2026-12-09-claude-minimal-home
+request: |-
+  A very trimmed-down Home Manager setup with little beyond agent tooling: the bare minimum for software development, Claude Code and pi as the agents, secrets through Doppler. From scratch, not pushed; no language runtimes globally; a lighter editor with syntax highlighting, formatters and completions for Nix, Python, TypeScript and Bash (micro or nano). Then, after a first version in minimal/: "Why inside minimal? This is a home manager replacement, not a new folder".
+started: 2026-12-09T20:00
+PRODUCED:
+  - "[[Learning/dec-minimal-home]]"
+  - "[[Learning/open-minimal-home]]"
+WORKED_ON:
+  - "[[Learning/conv-cache-push]]"
+  - "[[Learning/conv-explicit-dependencies]]"
+  - "[[Learning/conv-machine-setup]]"
+  - "[[Learning/conv-nix-run-package]]"
+  - "[[Learning/conv-program-source]]"
+  - "[[Learning/conv-secrets-handling]]"
+  - "[[Learning/dec-api-keys-no-wif]]"
+  - "[[Learning/dec-beelink-into-repo]]"
+  - "[[Learning/dec-cns-port]]"
+  - "[[Learning/dec-fnox-toml-link]]"
+  - "[[Learning/dec-keep-neovim]]"
+  - "[[Learning/dec-no-mason]]"
+  - "[[Learning/dec-no-package-modules]]"
+  - "[[Learning/dec-remove-agent-browser-and-mise]]"
+  - "[[Learning/dec-rex-windows-cli]]"
+  - "[[Learning/dec-sandbox-image-contents]]"
+  - "[[Learning/dec-sandbox-preactivated]]"
+  - "[[Learning/dec-sops-removed]]"
+  - "[[Learning/dec-tooling-cut]]"
+  - "[[Learning/dec-uv-no-python-downloads]]"
+  - "[[Learning/dec-zscaler-option]]"
+  - "[[Learning/fact-fnox-anthropic-rule]]"
+  - "[[Learning/fact-gcloud]]"
+  - "[[Learning/fact-neovim-keys]]"
+  - "[[Learning/fact-nix-run-state]]"
+  - "[[Learning/fact-relate-module]]"
+  - "[[Learning/fact-uv-scripts]]"
+  - "[[Learning/got-fnox-glob]]"
+  - "[[Learning/got-fnox-logs]]"
+  - "[[Learning/got-fnox-sync-vs-reencrypt]]"
+  - "[[Learning/got-hm-readonly-configs]]"
+  - "[[Learning/got-npm-classic-token]]"
+  - "[[Learning/got-pi-auth-precedence]]"
+  - "[[Learning/got-rex-wsl]]"
+  - "[[Learning/got-secret-stray-quote]]"
+  - "[[Learning/got-systemd-user-env]]"
+  - "[[Learning/open-beelink-host]]"
+  - "[[Learning/open-macs-unbuilt]]"
+  - "[[Learning/pref-languages-editor]]"
+  - "[[Learning/pref-per-project-tooling]]"
+  - "[[Module/flake.nix]]"
+  - "[[Module/modules/home/core.nix]]"
+  - "[[Module/modules/home/machine.nix]]"
+  - "[[Module/modules/home/micro/default.nix]]"
+  - "[[Module/modules/nixos.nix]]"
+  - "[[Module/packages.nix]]"
+---
+
+Replaced modules/home in place for every machine and the sandbox image. core.nix: Claude Code, pi, gitMinimal and gh, direnv with nix-direnv, ripgrep, fd, jq, bash, zsh, micro with mlsp (nil, ty, TypeScript 7 tsc) and format on save, and a build-time guard against runtimes on PATH; machine.nix adds Doppler. Removed Codex, Neovim, fnox, relate's module, wit, cns, Rex, mise, npm, gcloud, cachix and cache-push with their inputs; perl left NixOS's defaults. Built the WSL system and the sandbox home and image here, and tested micro; the Macs and the Beelink only evaluate. One local commit on claude/modest-planck-ck08ye, not pushed.

@@ -1,6 +1,6 @@
 ---
 type: Learning
-confirmed: 2026-12-03
+confirmed: 2026-12-09
 kind: Decision
 name: dec-sandbox-preactivated
 status: current
@@ -14,4 +14,4 @@ TAGGED:
   - "[[Topic/sandbox]]"
 ---
 
-hosts/sandbox/image.nix links home-files as Home Manager would instead of activating at start (start-up speed first). Neovim's language tools (~300 MB) are off there (programs.neovim.languageTools).
+hosts/sandbox/image.nix links home-files as Home Manager would instead of activating at start (start-up speed first). micro's language servers and formatters (~200 MB) are off there (programs.micro.languageTools); Neovim's were, until 2026-12-09.

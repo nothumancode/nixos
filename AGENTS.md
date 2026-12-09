@@ -25,37 +25,36 @@ NixOS, nix-darwin and Home Manager config; `README.md` describes the layout.
   sets or reads another module's options imports it, even when something
   else already does: a path is loaded once however often it is imported.
 - Keep the config small. It holds what every machine needs whatever the
-  project: shells, git, the editor, the agents, secrets and Nix itself.
-  Toolchains, package managers and tools that a project can bring itself
-  (Bun, Rust, devenv, dotenvx, a database) go in that project's dev shell,
-  which direnv loads (`templates/` has starting points), not here. Before
+  project: shells, git, the editor, the agents (Claude Code and pi), Doppler
+  for secrets, and Nix itself. Toolchains, package managers and tools that a
+  project can bring itself (Python, Node.js, uv, Bun, Rust, a database) go in
+  that project's dev shell, which direnv loads (`templates/` has starting
+  points), not here. No language runtime or package manager may be on PATH:
+  the Home Manager build fails if one is (`modules/home/core.nix`). Before
   adding a tool, say why a dev shell or `nix run nixpkgs#<tool>` won't do.
 - Where a program comes from, first match wins: its flake's Home Manager module
   (add the input, with `inputs.nixpkgs.follows = "nixpkgs"` unless it must pin
-  its own; wit in `modules/home/core.nix`); a package from its flake or
-  nixpkgs; otherwise, or when nixpkgs lags, upstream's release binary packaged
-  in `pkgs/<name>/` (`pkgs/fnox`, `pkgs/relate`), with an `update.sh` that
-  finds and pins the latest version.
+  its own); a package from its flake or nixpkgs (the agents come from
+  `llm-agents`); otherwise, or when nixpkgs lags, upstream's release binary
+  packaged in `pkgs/<name>/` (`pkgs/relate`), with an `update.sh` that finds
+  and pins the latest version.
 - `packages.nix` holds the `nix run .#<name>` packages (`nix run
-  github:nothumancode/nixos#<name>` elsewhere): the agents with this config
-  (claude, codex, pi) and the programs packaged in `pkgs/`. CI caches each as
-  the check `package-<name>`. Add one only for another agent or another
-  `pkgs/` program.
+  github:nothumancode/nixos#<name>` elsewhere): the programs packaged in
+  `pkgs/`. CI caches each as the check `package-<name>`.
 - One config, two platforms: x86_64-linux (NixOS, NixOS-WSL, sandboxes) and
   aarch64-darwin (the Macs). A change to `modules/home` or `modules/common.nix`
   reaches both, so check that every configuration still evaluates:
   `nix flake check --no-build --all-systems` works from any machine. Format with
   `nix fmt .`. Guard platform-specific code with
   `pkgs.stdenv.hostPlatform.isDarwin`/`isLinux` (or `$OSTYPE` in scripts).
-- `modules/home/core.nix` is the portable part (shells, editor, agents, CLI
-  tools), which sandboxes get on its own; keep anything that needs a secret, a
-  login or a background service out of it and in `modules/home/machine.nix`.
-- After every successful `rebuild`, run `cache-push`. It uploads the result to
-  nixos-rodat.cachix.org, our binary cache, skipping whatever is already there
-  or on cache.nixos.org. It needs no sudo, and is part of finishing the change.
-- CI (`.github/workflows/build.yml`) also builds every configuration and package
+- `modules/home/core.nix` is the portable part (shells, git, the editor, the
+  agents, CLI tools), which sandboxes get on its own; keep anything that needs
+  a secret, a login or a background service out of it and in
+  `modules/home/machine.nix` (Doppler).
+- CI (`.github/workflows/build.yml`) builds every configuration and package
   on pushes to main and on pull requests, each on a runner of its own system
-  (Ubuntu, macOS), and pushes it to nixos-rodat. It takes the list from the
+  (Ubuntu, macOS), and pushes it to nixos-rodat.cachix.org, our binary cache,
+  which every machine pulls from. It takes the list from the
   flake's `checks`, which `flake.nix` generates from `nixosConfigurations`,
   `darwinConfigurations`, `homeConfigurations` and `packages`, so a new host
   is cached without editing CI. Keep it that way: don't hard-code
@@ -83,7 +82,7 @@ NixOS, nix-darwin and Home Manager config; `README.md` describes the layout.
 Relate graph stored as markdown notes, one per learning, module, tool, host,
 secret or session, linked to each other. The `knowledge` skill
 (`.agents/skills/knowledge/SKILL.md`) explains how to read and write it. Keeping
-it current is part of finishing every change, like `cache-push`:
+it current is part of finishing every change:
 
 - Before starting, run `.agents/skills/knowledge/scripts/brain brief` and follow
   its conventions; before changing something, read what is known about it.

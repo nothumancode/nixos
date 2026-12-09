@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-02
 kind: Fact
 name: fact-neovim-keys
-status: current
+status: superseded
 title: Neovim essentials
 ABOUT:
   - "[[Command/uv-script-sync]]"

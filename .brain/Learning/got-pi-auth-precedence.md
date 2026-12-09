@@ -1,6 +1,6 @@
 ---
 type: Learning
-confirmed: 2026-12-03
+confirmed: 2026-12-09
 kind: Gotcha
 name: got-pi-auth-precedence
 status: current
@@ -14,4 +14,4 @@ TAGGED:
   - "[[Topic/secrets]]"
 ---
 
-Keys in ~/.pi/agent/auth.json beat env vars, so under fnox proxy pi sends its own saved key; `pi auth logout anthropic` to use the proxied one. Likewise /login radius takes precedence over RADIUS_API_KEY (sent as Authorization: Bearer).
+Keys in ~/.pi/agent/auth.json beat env vars, so pi sends its own saved key even when ANTHROPIC_API_KEY is set (seen with fnox's proxy, removed 2026-12-09); `pi auth logout anthropic` to use the environment's. Likewise /login radius took precedence over RADIUS_API_KEY.

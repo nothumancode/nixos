@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-02
 kind: Decision
 name: dec-cns-port
-status: current
+status: superseded
 title: cns on NixOS-WSL listens on 47382
 ABOUT:
   - "[[Host/rodat]]"

@@ -1,18 +1,17 @@
 ---
 type: Learning
-confirmed: 2026-12-03
+confirmed: 2026-12-09
 kind: Convention
 name: conv-secrets-handling
 status: current
-title: "Secrets: fnox set at a hidden prompt; pass non-exported secrets to one command"
+title: Secrets live in Doppler; nothing in the config holds or needs one
 ABOUT:
-  - "[[Command/fnox-get-scoped]]"
-  - "[[Command/fnox-set]]"
-  - "[[Tool/fnox]]"
+  - "[[Module/modules/home/doppler.nix]]"
+  - "[[Tool/doppler]]"
 RECORDED_IN:
   - "[[Document/readme]]"
 TAGGED:
   - "[[Topic/secrets]]"
 ---
 
-`fnox set NAME` in ~/nixos keeps values out of shell history. For a secret fnox doesn't export, scope it: GHE_NPM_TOKEN="$(fnox get GHE_NPM_TOKEN)" npm install. Keep plaintext out of fnox.toml (encrypted values or provider refs only). No credentials are needed to rebuild.
+`doppler login` once per machine and `doppler setup` per project directory; `doppler run -- <cmd>` passes a config's secrets to one command, and `dg NAME` prints one for a single command (TOKEN="$(dg TOKEN)" cmd). Tools sign in by themselves (/login in Claude Code and pi, gh auth login). Nothing in the config holds a secret, so rebuilding needs no credentials. fnox, the earlier tool, was removed on 2026-12-09 (dec-minimal-home).

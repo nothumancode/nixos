@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-08
 kind: Decision
 name: dec-remove-agent-browser-and-mise
-status: current
+status: superseded
 title: agent-browser and Obscura stay removed; mise is native on machines, not lazy in core
 ABOUT:
   - "[[Module/modules/home/mise.nix]]"

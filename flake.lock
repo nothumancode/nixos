@@ -1,21 +1,5 @@
 {
   "nodes": {
-    "agent-skills": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796605032,
-        "narHash": "sha256-NBZfF/l7ZngKDkKcAMspNwYHQAIXhDalMfKn2IyUENo=",
-        "owner": "nothumancode",
-        "repo": "agents",
-        "rev": "d147e766335b6b150150edbae9e48037a7fb1ee9",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nothumancode",
-        "repo": "agents",
-        "type": "github"
-      }
-    },
     "bun2nix": {
       "inputs": {
         "flake-parts": [
@@ -42,24 +26,6 @@
       "original": {
         "owner": "Mic92",
         "repo": "bun2nix",
-        "type": "github"
-      }
-    },
-    "capnshell": {
-      "inputs": {
-        "nixpkgs": "nixpkgs"
-      },
-      "locked": {
-        "lastModified": 1796649935,
-        "narHash": "sha256-MbdaLzEEMFAeEBMONoW2WYKEWZCnFBtYe2qpXSboj6Y=",
-        "owner": "thehumanworks",
-        "repo": "capnshell",
-        "rev": "492bab8bbc9ca9491addb191675906d9409fb55e",
-        "type": "github"
-      },
-      "original": {
-        "owner": "thehumanworks",
-        "repo": "capnshell",
         "type": "github"
       }
     },
@@ -167,7 +133,7 @@
     "nixos-wsl": {
       "inputs": {
         "flake-compat": "flake-compat",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs"
       },
       "locked": {
         "lastModified": 1796593993,
@@ -186,22 +152,6 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1793225069,
-        "narHash": "sha256-sx1f99WGrDfJ83KKuQrqGPmot0rnDgmpLJDzpU2oHQQ=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "e62746b0b472753ef019baceab6f1e2e52014980",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "e62746b0b472753ef019baceab6f1e2e52014980",
-        "type": "github"
-      }
-    },
-    "nixpkgs_2": {
-      "locked": {
         "lastModified": 1794042290,
         "narHash": "sha256-ziZn2PvCJE5JEEpqTdxXwJpPB+L3YqoCpTAMCzyaP3U=",
         "owner": "NixOS",
@@ -216,7 +166,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_3": {
+    "nixpkgs_2": {
       "locked": {
         "lastModified": 1796087880,
         "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
@@ -232,55 +182,13 @@
         "type": "github"
       }
     },
-    "rex": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796685015,
-        "narHash": "sha256-PfLZ6K96cigrpxNl8zm9z2BY66Ww+g8igcsvqk9F16s=",
-        "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/preview/1.0.2-preview.2.tar.gz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/preview.tar.gz"
-      }
-    },
     "root": {
       "inputs": {
-        "agent-skills": "agent-skills",
-        "capnshell": "capnshell",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
         "nix-darwin": "nix-darwin",
         "nixos-wsl": "nixos-wsl",
-        "nixpkgs": "nixpkgs_3",
-        "rex": "rex",
-        "wit": "wit"
-      }
-    },
-    "rust-overlay": {
-      "inputs": {
-        "nixpkgs": [
-          "wit",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1793782363,
-        "narHash": "sha256-5Vod7vKm10hOilQvEhTwXbhBE+V0ZqXH0jBQJhkX3KQ=",
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "rev": "7fcafdf6f0761462d68012aba6a627be3f008d68",
-        "type": "github"
-      },
-      "original": {
-        "owner": "oxalica",
-        "repo": "rust-overlay",
-        "type": "github"
+        "nixpkgs": "nixpkgs_2"
       }
     },
     "systems": {
@@ -295,27 +203,6 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
-        "type": "github"
-      }
-    },
-    "wit": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ],
-        "rust-overlay": "rust-overlay"
-      },
-      "locked": {
-        "lastModified": 1794673628,
-        "narHash": "sha256-zG9mt8J2S8Y7WMQ5DMj2qDdO6Zj5ckAtXmX40aL4sSE=",
-        "owner": "thehumanworks",
-        "repo": "wit",
-        "rev": "02a97420e20188a91cbb2c54354fc115c4f14ab8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "thehumanworks",
-        "repo": "wit",
         "type": "github"
       }
     }

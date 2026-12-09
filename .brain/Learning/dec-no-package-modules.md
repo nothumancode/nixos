@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-08
 kind: Decision
 name: dec-no-package-modules
-status: current
+status: superseded
 title: Which programs get a nix run package
 ABOUT:
   - "[[Module/packages.nix]]"

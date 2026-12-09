@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-07
 kind: Decision
 name: dec-rex-windows-cli
-status: current
+status: superseded
 title: Rex routes to the Windows CLI only on WSL
 ABOUT:
   - "[[Host/rodat]]"

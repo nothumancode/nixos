@@ -9,7 +9,6 @@ PRODUCED:
   - "[[Learning/conv-ledger]]"
   - "[[Learning/dec-cns-port]]"
   - "[[Learning/dec-ledger-single-copy]]"
-  - "[[Learning/open-cache-push-auto]]"
 WORKED_ON:
   - "[[Document/ledger]]"
   - "[[Module/modules/home/cns.nix]]"

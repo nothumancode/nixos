@@ -10,7 +10,7 @@
 # - -d <repo>/.brain, from any directory;
 # - --snapshot-format markdown: .brain/.relate/ (engine state) isn't tracked, and
 #   a checkout without it only opens as a vault with this flag; harmless after;
-# - relate from PATH (modules/home/relate.nix installs it), else `nix run <repo>#relate`;
+# - relate from PATH if there is one, else `nix run <repo>#relate` (packages.nix);
 # - retries while another process has the store open (exit 5): Relate allows
 #   one writer, and a call like this holds it for milliseconds;
 # - after every call that may write, a check of the rules that keep the vault

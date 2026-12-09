@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Fact
 name: fact-fnox-anthropic-rule
-status: current
+status: superseded
 title: fnox proxy rule for ANTHROPIC_API_KEY
 ABOUT:
   - "[[Secret/ANTHROPIC_API_KEY]]"

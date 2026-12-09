@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-05
 kind: Decision
 name: dec-keep-neovim
-status: current
+status: superseded
 title: Keep Neovim; Helix rejected
 ABOUT:
   - "[[Tool/helix]]"

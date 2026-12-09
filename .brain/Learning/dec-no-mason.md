@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Decision
 name: dec-no-mason
-status: current
+status: superseded
 title: Neovim plugins and tools come from nixpkgs; no lazy.nvim or Mason
 ABOUT:
   - "[[Module/modules/home/neovim/default.nix]]"

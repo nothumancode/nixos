@@ -9,18 +9,8 @@
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
 
-    rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
-    rex.inputs.nixpkgs.follows = "nixpkgs";
-
     llm-agents.url = "github:numtide/llm-agents.nix";
     llm-agents.inputs.nixpkgs.follows = "nixpkgs";
-    agent-skills.url = "github:nothumancode/agents";
-    agent-skills.flake = false;
-
-    capnshell.url = "github:thehumanworks/capnshell";
-
-    wit.url = "github:thehumanworks/wit";
-    wit.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs =
@@ -83,7 +73,7 @@
 
       packages = perSystem (
         pkgs:
-        import ./packages.nix { inherit inputs pkgs; }
+        import ./packages.nix { inherit pkgs; }
         // lib.optionalAttrs (systemOf pkgs == "x86_64-linux") {
           sandbox-image = import ./hosts/sandbox/image.nix {
             inherit inputs pkgs;
@@ -127,7 +117,5 @@
       );
 
       inherit (templates) templates;
-
-      homeManagerModules.mise = ./modules/home/mise.nix;
     };
 }

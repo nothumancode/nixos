@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Gotcha
 name: got-fnox-sync-vs-reencrypt
-status: current
+status: superseded
 title: "Adding an age recipient: sync vs reencrypt"
 ABOUT:
   - "[[Command/fnox-reencrypt-age]]"

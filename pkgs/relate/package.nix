@@ -4,7 +4,6 @@
   fetchurl,
   autoPatchelfHook,
   makeWrapper,
-  runCommandLocal,
 }:
 let
   sources = lib.importJSON ./sources.json;
@@ -49,20 +48,6 @@ stdenv.mkDerivation (finalAttrs: {
     grep -q 'installed by nix' upgrade.err
     runHook postInstallCheck
   '';
-
-  passthru.skill =
-    runCommandLocal "relate-skill-${finalAttrs.version}"
-      {
-        nativeBuildInputs = [ finalAttrs.finalPackage ];
-      }
-      ''
-        export HOME=$TMPDIR
-        mkdir -p $HOME/.claude
-        relate skill install --agent claude-code
-        rm $HOME/.claude/skills/relate/.relate-installed
-        cp -r $HOME/.claude/skills/relate $out
-        grep -qx 'version: ${finalAttrs.version}' $out/SKILL.md
-      '';
 
   meta = {
     description = "Embedded graph database queried in Cypher, with a CLI and Bolt, HTTP and MCP servers";

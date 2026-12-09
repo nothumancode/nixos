@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Fact
 name: fact-gcloud
-status: current
+status: superseded
 title: gcloud project and ADC
 ABOUT:
   - "[[Tool/fnox]]"

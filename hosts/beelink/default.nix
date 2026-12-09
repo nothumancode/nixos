@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }:
+{ lib, ... }:
 {
   imports = [ ./hardware.nix ];
 
@@ -35,26 +35,6 @@
     openFirewall = true;
     extraSetFlags = [ "--ssh" ];
   };
-
-  home-manager.users.tomas = {
-    imports = [ ../../modules/home/rex.nix ];
-
-    services.rex.enable = true;
-    systemd.user.services.rex-http = {
-      Unit = {
-        Description = "Rex plain-HTTP bridge for the LAN";
-        After = [ "rex.service" ];
-      };
-      Service = {
-        ExecStart = "${pkgs.socat}/bin/socat TCP-LISTEN:7297,reuseaddr,fork,range=192.168.1.0/24 UNIX-CONNECT:%t/rex/server.sock";
-        Restart = "always";
-        RestartSec = "2s";
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
-  };
-  networking.firewall.interfaces.wlp1s0.allowedTCPPorts = [ 7297 ];
-  networking.firewall.interfaces.eno1.allowedTCPPorts = [ 7297 ];
 
   systemd.sleep.settings.Sleep = {
     AllowSuspend = false;

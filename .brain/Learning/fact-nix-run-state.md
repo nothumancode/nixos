@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-08
 kind: Fact
 name: fact-nix-run-state
-status: current
+status: superseded
 title: How the nix run packages keep state
 ABOUT:
   - "[[Command/nix-run-pkgs]]"

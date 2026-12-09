@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-07
 kind: Gotcha
 name: got-rex-wsl
-status: current
+status: superseded
 title: "Rex runs on Windows: fonts and setup belong there"
 ABOUT:
   - "[[Module/modules/common.nix]]"

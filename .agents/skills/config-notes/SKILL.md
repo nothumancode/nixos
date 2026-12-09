@@ -37,17 +37,12 @@ decided and what is open.
 - A module that sets or reads another module's options imports that module.
   The module system loads a path once however often it is imported, so the
   repeated `imports` cost nothing and each file evaluates on its own:
-  `relate.nix` imports the three agents, `rex.nix` imports `claude.nix`,
-  `cachix.nix` imports `fnox.nix`, and a host that configures Rex or cns for
-  its user imports `rex.nix` or `cns.nix` there.
-- `packages.nix` evaluates `claude.nix`, `codex.nix` and `pi.nix` each on its
-  own, so those three must keep evaluating without `core.nix` around them.
+  `hosts/sandbox/home.nix` sets `programs.micro.languageTools`, so it imports
+  `modules/home/micro` as well as `core.nix`, which imports it too.
 
 ## flake.nix
 
-- `capnshell` has no `inputs.nixpkgs.follows`: its Bun packaging depends on
-  the nixpkgs it pins. Every other input follows ours.
-- `agent-skills` is not a flake (`flake = false`); it is a tree of skills.
+- Every input except `nixos-wsl` follows our nixpkgs.
 - The hostname of the WSL machine is `nixos`, its configuration `rodat`.
   That is why `host.configName` exists: nh would look for a configuration
   named after the hostname.
@@ -61,29 +56,14 @@ decided and what is open.
   publishes it.
 - The formatter skips `templates/bun/bun.nix`: bun2nix rewrites it on every
   `bun install` without the final newline nixfmt adds.
-- `homeManagerModules.mise` lets another flake use the mise installer alone
-  (`imports = [ inputs.nixos.homeManagerModules.mise ];`). Nix warns
-  "unknown flake output 'homeManagerModules'"; the name is the convention
-  Home Manager modules use, and the warning is harmless.
 
 ## packages.nix
 
-- `nix run .#<name>` installs and activates nothing and leaves the user's own
-  config alone. CI caches each package, so it mostly downloads.
-- `evalHomeModule` evaluates one Home Manager module for a placeholder user
-  (`nix-run`, home `/var/empty`). The packages take the program and the files
-  Home Manager would link into `$HOME`.
-- `homeFilesUnder` copies the links, not their targets, so a package keeps
-  only what the links point to. The directory names (`.claude`, `.codex`,
-  `.pi/agent`) are where each Home Manager module puts its files. If upstream
-  moves one, the package's build fails at `cp`, and so does its CI check.
-- `agentWithOwnConfigDir`: each agent keeps
-  `~/.local/state/nix-run/<name>`, apart from `~/.claude`, `~/.codex` and
-  `~/.pi/agent`, so the user signs in again there. On every start the store
-  links from the last start are deleted before the new ones are linked, so a
-  file this version dropped goes too. What the agent wrote (login, sessions)
-  stays.
-- `fnox` and `relate` are upstream's release binaries with no config of ours.
+- `nix run .#<name>` installs and activates nothing. CI caches each package,
+  so it mostly downloads.
+- `relate` is here, not in the Home Manager config, because only agents use
+  it, to read and write `.brain`: the `brain` script runs `nix run .#relate`
+  when relate isn't on PATH.
 
 ## modules/caches.nix
 
@@ -91,11 +71,12 @@ decided and what is open.
   applies it, `hosts/sandbox/image.nix` writes it into the image, and CI and
   the machine-setup doctor read it with `nix eval -f` before anything is
   built. `cachix use` edits configuration this flake doesn't read.
-- `cache.numtide.com`: prebuilt Claude Code, Codex and pi (the `llm-agents`
+- `cache.numtide.com`: prebuilt Claude Code and pi (the `llm-agents`
   input).
 - `nixpkgs-python.cachix.org`: every CPython release, for projects from the
   `uv` template. Without it Nix compiles Python.
-- `nixos-rodat.cachix.org`: ours, what `cache-push` and CI upload.
+- `nixos-rodat.cachix.org`: ours, what CI uploads (`.github/workflows/build.yml`).
+  Machines only pull; nothing on them pushes.
 
 ## modules/common.nix
 
@@ -107,21 +88,23 @@ decided and what is open.
 - `nh clean` runs weekly: keeps the last 5 generations and those of the last
   14 days, collects garbage and hard-links identical files. `--no-gcroots`
   leaves result links and direnv's dev shells alone, so nothing in use goes.
-- Geist Mono Nerd Font matches the Neovim theme. On NixOS it serves Linux GUI
+- Geist Mono Nerd Font is the terminal font. On NixOS it serves Linux GUI
   apps, WSLg included; a Windows terminal needs the font installed on
   Windows.
 - `backupFileExtension`: Home Manager moves aside a file it would replace
-  instead of failing, such as `~/.pi/agent/settings.json` written by an
-  agent before the first switch.
+  instead of failing, such as a `~/.gitconfig` written before the first
+  switch.
 
 ## modules/nixos.nix
 
 - The `docker` group gives Docker without sudo, which is root-equivalent.
-- No vim in `systemPackages`: every user has Neovim, and root keeps nano.
+- No vim in `systemPackages`: every user has micro, and root keeps nano.
+- `environment.defaultPackages` is NixOS's default list without perl, which
+  is a language runtime (AGENTS.md, "Keep the config small"). The guard in
+  `modules/home/core.nix` checks only the user's profile, not the system's.
 - `documentation.nixos.enable = false`: the manual and `configuration.nix(5)`
   are rendered from every option of every module, which cost evaluation time
-  and memory on each switch. Options are on search.nixos.org (`nh search`)
-  and in Neovim through nixd.
+  and memory on each switch. Options are on search.nixos.org (`nh search`).
 - nix-daemon memory limits: builds run inside `nix-daemon.service`. Past
   `MemoryHigh` the kernel throttles builds and reclaims their memory; at
   `MemoryMax` it kills one build instead of the system thrashing.
@@ -162,7 +145,7 @@ CA. The Macs aren't behind it.
   - `REQUESTS_CA_BUNDLE`: `requests` from PyPI uses certifi's own roots and
     ignores `SSL_CERT_FILE`. botocore reads this variable too.
   - `NODE_EXTRA_CA_CERTS`: Node and Bun binaries not built by nixpkgs
-    (Claude Code, pi's runtime, a Node from mise). nixpkgs' node, bun and
+    (Claude Code, pi's runtime, a Node a tool downloads). nixpkgs' node, bun and
     deno read the system store and work without it.
   - `UV_SYSTEM_CERTS`: uv 0.13 from nixpkgs works without it; it stays for a
     uv from elsewhere.
@@ -173,8 +156,7 @@ CA. The Macs aren't behind it.
   test above. A program whose roots are compiled in (rustls with
   webpki-roots) can't be fixed from here, nor can HTTPS inside a container.
 - systemd user services don't reliably get session variables. A service
-  that makes TLS connections with Node or Bun needs the variable itself;
-  `hosts/wsl.nix` gives cns the session's value.
+  that makes TLS connections with Node or Bun needs the variable itself.
 - SSH is unreliable through the proxy, which is why git uses HTTPS
   (`modules/home/gh.nix`).
 
@@ -184,19 +166,7 @@ NixOS-WSL options: https://github.com/nix-community/NixOS-WSL
 
 - `max-jobs = 4`, `cores = 4`: the VM has 16 threads and 11 GiB of RAM. With
   Nix's defaults 16 builds of 16 compiler processes each ran at once, and a
-  rebuild that compiled fnox from source froze the machine.
-- `programs.rex.windowsCli`: the `rex` command here is the Windows client,
-  so it controls panes in the Windows app, not the Linux server below.
-- `services.rex`: this distro runs its own Rex server as a systemd user
-  service, separate from Windows'. `127.0.0.1:7298` is for
-  `cns forward lf-nixos 7298` from the Mac Studio, whose Tailscale serve
-  publishes it on the tailnet. Anyone who reaches that address gets a shell
-  as rodat, so it stays on loopback and cns grants decide who reaches it.
-- Ports: WSL2 distros share one network stack. 7298 must be free in all of
-  them, and cns uses 47382 because the Mise distro's cns daemon listens on
-  the default, 47381. Each daemon has its own identity and dials out to its
-  relay, so the port only has to differ.
-- `services.cns.environment`: see `modules/zscaler`.
+  rebuild that compiled a Rust program from source froze the machine.
 - Docker Engine runs in this distro with no WSL workarounds. Published ports
   reach Windows on localhost. Docker Desktop on Windows is a separate
   engine and doesn't support its WSL integration in a distro with its own:
@@ -210,20 +180,14 @@ NixOS-WSL options: https://github.com/nix-community/NixOS-WSL
 A NixOS desktop that has never been switched to this config. `hardware.nix`
 is the machine's `/etc/nixos/hardware-configuration.nix`; the rest comes from
 its previous configuration (`~/.config/nixos` there), without SOPS, whose
-secrets move to fnox.
+secrets move to Doppler.
 
-- `tomas` has UID 1000 and `/home/tomas` already; NixOS keeps both. Linger
-  keeps the Rex server up with no one logged in. The `tss` group is for
-  Setec, which uses the kernel TPM resource manager (`/dev/tpmrm0`).
+- `tomas` has UID 1000 and `/home/tomas` already; NixOS keeps both. Linger,
+  from the previous configuration, keeps tomas's user services running with
+  no one logged in. The `tss` group is for Setec, which uses the kernel TPM
+  resource manager (`/dev/tpmrm0`).
 - `rodat` is a second account from the previous configuration (UID 1001),
   with no Home Manager and no sudo.
-- `rex-http` bridges Rex's socket to plain HTTP on the LAN
-  (`192.168.1.66:7297`), which the WSL work computer also forwards a port
-  to. Rex sees every caller as tomas, so whoever reaches the port gets a
-  shell: socat accepts `192.168.1.0/24` only, and the firewall opens the
-  port on the LAN interfaces only, never `tailscale0`. It is a bridge, not
-  `services.rex.extraListen`, so turning it on or off never restarts Rex and
-  its sessions.
 - Sleep and hibernate are off so the machine stays reachable.
 - GNOME Keyring provides the Secret Service; gpg-agent stays the SSH agent.
 - Hyprland is optional: the default target is a text login.
@@ -234,12 +198,12 @@ secrets move to fnox.
 - `core.nix` only, as root. Secrets come from the platform as environment
   variables (Modal Secrets, Vercel environment variables):
   `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` for Claude Code;
-  `OPENAI_API_KEY`, `OPENROUTER_API_KEY` and `RADIUS_API_KEY` for pi (the
-  last also signs in to the Radius MCP server); `GH_TOKEN` for gh and git;
-  `FNOX_AGE_KEY` for fnox. Each is optional: the config reads none of them,
+  `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `OPENROUTER_API_KEY` for pi;
+  `GH_TOKEN` for gh and git. Each is optional: the config reads none of them,
   so a missing one only leaves that tool signed out.
-- `languageTools = false`: about 300 MB. Agents in a sandbox use the
-  project's own tools, and a smaller image starts sooner.
+- `languageTools = false`: micro's language servers and formatters are about
+  200 MB. Agents in a sandbox use the project's own tools, and a smaller
+  image starts sooner.
 - `IS_SANDBOX=1` lets Claude Code skip permission prompts as root
   (`--dangerously-skip-permissions`), which it allows only in sandboxes.
 
@@ -249,8 +213,8 @@ secrets move to fnox.
   `home-files` is linked into `/root` as `home-manager switch` would link it,
   and `~/.nix-profile` points at the generation's packages. The rest of
   activation (systemd, onChange hooks) has nothing to do in a fresh
-  container. That is why `mise.nix`, which installs at activation, is not in
-  `core.nix`. Sandboxes aren't switched; a new image replaces them.
+  container, so nothing in `core.nix` may depend on activation. Sandboxes
+  aren't switched; a new image replaces them.
 - `etcFiles`: root's home is `/root` (`dockerTools.fakeNss` uses
   `/var/empty`). `/etc/home-manager-generation` refers to the generation so
   the Nix database registers its whole closure; `includeNixDB` only registers
@@ -278,119 +242,34 @@ secrets move to fnox.
   directory or OS, so the sandbox image uses it alone. Anything that needs a
   login, a secret or a service goes in `machine.nix`. What a project can
   bring goes in neither (AGENTS.md, "Keep the config small").
-- `relate.nix` is here because agents read and write `.brain` with it.
-- `python3` and `uv` are Neovim's too, so they cost nothing more.
-- uv never downloads a Python (`python-downloads = "never"` in
-  `~/.config/uv/uv.toml`, which every uv process reads, login shell or not).
-  The builds it downloads are for generic Linux and can't start on NixOS or
-  in the sandbox image, and uv prefers them to the Nix one once installed.
-  uv uses the Python on PATH: `python3` here, or a dev shell's. A project
-  that needs another version takes it from Nix (the `uv` template).
-- wit authenticates with the gh login or `GH_TOKEN`.
+- Written from scratch on 2026-12-09, at the user's request: the agents,
+  git, direnv and a light editor, with no language runtime on PATH. The user
+  signs in to each tool as needed, so there are no API-key wrappers and no
+  agent settings: Claude Code and pi keep their own config.
+- `home.extraProfileCommands` runs in the `home-path` build. It fails when
+  `$out/bin` holds a runtime or package manager, whichever package brought
+  it, so a dependency that drags one in is caught too. The patterns must
+  match whole names (`grep -xE`).
+- ripgrep and fd: without them on PATH, pi downloads its own copies.
 - nix-direnv builds a project's dev shell once, keeps it as a GC root and
   reuses it until `flake.nix` or `flake.lock` change. `hide_env_diff` stops
   the list of changed variables on every `cd`. `.direnv/` is ignored
   globally because it is nix-direnv's cache in every project.
-- fzf: Ctrl+R history, Ctrl+T file, Alt+C directory. The colours are the
-  Neovim theme's (Geist).
 - Both shells are configured because the login shell is bash on Linux and
   zsh on the Macs, and either may be started on either. Aliases reach both.
   `rebuild` is per platform (`modules/nixos.nix`, `modules/darwin.nix`).
 - Home Manager's `~/.bash_profile` already sources `~/.profile` and then
-  `~/.bashrc`. Don't source `~/.bashrc` again from a login shell: that ran
-  every hook (fnox, direnv) twice.
+  `~/.bashrc`. Don't source `~/.bashrc` again from a login shell: that runs
+  every hook (direnv) twice.
 - `manual.manpages.enable = false`: `home-configuration.nix(5)` is rendered
   from every option, on each switch. Option docs:
-  https://home-manager-options.extranix.com or nixd.
+  https://home-manager-options.extranix.com.
+- `programs.man.enable` and `xdg.mime.enable` are off: on Linux they put
+  man-db and shared-mime-info on PATH, and the OS has its own `man`.
 
 ## modules/home/machine.nix
 
-- `google-cloud-sdk`: fnox's GCP KMS provider uses gcloud's Application
-  Default Credentials. `age` is for fnox's age keys.
-- `fnox/config.toml` links to `~/nixos/fnox.toml` in the writable checkout,
-  not the flake's copy in the store, so editing secrets needs no rebuild.
-
-## modules/home/claude.nix, codex.nix, pi.nix
-
-- Each is also a package with the same settings (`packages.nix`), so each
-  must evaluate on its own.
-- Settings are grouped by purpose, one `let` binding per group
-  (`modelDefaults`, `tuiDefaults`, `compactionDefaults`, ...), and joined
-  with `lib.mkMerge` in the order they are listed. The user asked for this so
-  each file reads in order. Put a new setting in the group it belongs to, or
-  add a group. Use `mkMerge` here, not `//` or `++`. `++` only joins lists.
-  `//` would let a later group silently replace an earlier group's nested key
-  (`env`, `permissions`). `mkMerge` merges nested keys deeply, joins lists,
-  and fails evaluation if two groups set one key to different values. Other
-  modules merge into the same option, for example `rex.nix` adds Claude's
-  `hooks`.
-- Claude Code takes its MCP servers from `programs.mcp`
-  (`enableMcpIntegration`).
-- pi's npm packages are pinned and fetched by Nix. pi loads a local path in
-  place, so it installs nothing at start (that took 16 s in a fresh sandbox)
-  and every machine runs the same versions. None has dependencies of its
-  own; pi provides their peer dependencies. To update one, change `version`
-  and `integrity` (`npm view <name>@<version> dist.integrity`).
-- pi's Radius MCP server signs in through pi's radius provider
-  (`auth.provider`): the stored `/login radius` first, otherwise
-  `RADIUS_API_KEY`. With neither, pi asks to sign in. Nothing needs the
-  variable at activation.
-- pi finds `SKILL.md` recursively, including `plugins/<plugin>/skills/`.
-
-## modules/home/cns.nix
-
-- Upstream's module installs `cns` and runs the daemon as the systemd user
-  service `cns.service` (a launchd agent on macOS), the one
-  `cns up --install` would write. Don't run `cns up --install`.
-- Identity, pairings and grants live in `~/.cns`, outside this config.
-  `cns pair` pairs; `cns doctor` checks.
-
-## modules/home/fnox.nix
-
-- In `core.nix` because it needs no secret to install: it decrypts only when
-  asked, with the project's `fnox.toml` and a key from the environment.
-- The package is `pkgs/fnox` because nixpkgs' fnox is months behind.
-- The shell hook goes in both shells, as direnv's does.
-
-## modules/home/relate.nix
-
-- Each agent gets Relate's skills: the one bundled in the binary
-  (`package.skill`) and four task guides from relatedb.ai, pinned in
-  `pkgs/relate/skills.json` with their relative reference paths intact, so
-  agents read them offline.
-- pi's Home Manager module has no skills option; pi follows linked skill
-  directories, so the skills are linked under its `configDir`.
-
-## modules/home/rex.nix
-
-- `rexWithCompletions`: the upstream package ships no shell completions.
-  The native package also provides the terminfo entry and the SSH guard, so
-  `rexViaWindowsCli` keeps it underneath the two wrapper scripts.
-- `services.rex.package`: upstream runs `programs.rex.package` for the
-  server too, with `lib.getExe`. Where the CLI is the Windows one, the
-  server must still be the native package.
-- `programs.ssh` is enabled without its default config so Rex can add its
-  `TERM` fallback and change nothing else.
-- The Claude skill and SessionStart hook are what `rex skill setup` would
-  install; Home Manager owns `settings.json`, so they are set here. Both are
-  stubs that ask the installed rex for its current guide, so a Rex upgrade
-  needs no change. The hook tells a session which Rex session and pane it is
-  in and prints nothing outside Rex.
-- Rex itself runs on Windows on the WSL machine, and its fonts install
-  there.
-
-## modules/home/cachix.nix
-
-- `nixos-rodat` signs uploads with its own Cachix-managed key, so pushing
-  needs only `CACHIX_AUTH_TOKEN`.
-- `cache-push` reads the token from the global fnox config by path, so it
-  works outside an interactive shell and loads no secrets from the current
-  project. With no arguments it pushes `/run/current-system`; with
-  arguments, those store paths. Either way with the runtime closure.
-- It uploads only what is in neither this cache nor cache.nixos.org.
-  Everything else in the closure goes, generated config files and unfree
-  packages included, and anyone with a path's hash can download it: nothing
-  secret may be in the store.
+- Every machine: `core.nix` and Doppler, which needs a login.
 
 ## modules/home/doppler.nix
 
@@ -411,82 +290,64 @@ secrets move to fnox.
   `gh auth login --hostname <host>`.
 - HTTPS with gh's credential helper, because SSH is unreliable behind
   Zscaler.
+- `gitMinimal`: 154 MiB against 386 MiB. The full git adds Perl and Python
+  for git-send-email, git-svn and git-p4, and Perl would be a runtime on
+  PATH.
 - `push.autoSetupRemote`: agents push worktree branches without `-u`.
   `pull.rebase` with `autoStash` and `updateRefs`: no merge commits or
   prompts, and stacked branches move with the rebased one. `rerere`: a
   conflict resolved once is replayed.
 
-## modules/home/mise.nix
+## modules/home/micro
 
-- Upstream owns the binary and the shell hooks. Its installers
-  (`mise.run/bash`, `mise.run/zsh`) append a hook to an rc file; `HOME` is
-  pointed at `$XDG_STATE_HOME/mise-installer` for the run, so they write
-  there instead of Home Manager's read-only `~/.bashrc` and `~/.zshrc`,
-  which source those files.
-- Each installer also downloads the binary, so the second runs only when its
-  hook file is missing.
-- `glibc.bin` is on the installer's PATH for `ldd`, which it uses to detect
-  musl. Home Manager's activation PATH already has sh, coreutils and grep.
-- It runs at activation, which sandboxes skip, so it is in `machine.nix`.
+- micro rather than nano: the user wanted something tiny with syntax
+  highlighting, and formatters and completions for Nix, Python, TypeScript
+  and Bash. nano can't talk to a language server; micro's Lua plugins can
+  (mlsp).
+- `languageTools` turns off the plugins and the wrapper (about 200 MB):
+  micro keeps its syntax highlighting and settings. The sandbox image turns
+  them off.
+- The wrapper appends nixfmt, ruff, shfmt and shellcheck to micro's PATH
+  (`--suffix`): they stay off the user's PATH, and a dev shell's versions
+  come first.
+- The language servers are store paths in `mlsp-settings.lua`, not found on
+  PATH: a project's TypeScript 5 `tsc` has no `--lsp`. Only native servers:
+  nil, ty and TypeScript 7's `tsc --lsp --stdio`. There is none for Bash:
+  bash-language-server needs Node.js.
+- `autofmt.lua` registers its option in `preinit()`. micro runs `init()`
+  after the buffers open, so an option registered there is missing from their
+  settings, and `onSave` never formatted.
+- Formatting runs `micro-format` on the saved file, then `Buffer:ReOpen()`.
+  ReOpen applies the difference as one undoable change, and the language
+  servers receive it as an edit.
+- `mlsp-spec-fixes.patch` fixes four bugs in mlsp 3312ee0 (worth sending
+  upstream):
+  - `documentationFormat = {}` is encoded as an object, and nil rejects the
+    initialize request.
+  - didSave went to every server. nil, which doesn't ask for it, exits.
+  - Requests from the server went unanswered. tsc answers nothing until its
+    `client/registerCapability` is answered.
+  - No pull diagnostics: TypeScript 7 offers only `textDocument/diagnostic`.
+    ty offers it too and cancels a request that a newer edit supersedes; the
+    patch ignores those cancellations.
+- `clipboard = "terminal"` on Linux: OSC 52 through the terminal, because
+  WSL and SSH sessions have no xclip or wl-copy. macOS has pbcopy.
+- Two-space indentation, four for Python (`ft:python`). micro's ftoptions
+  plugin keeps tabs in Go and Makefiles.
 
-## modules/home/npm.nix
+## pkgs/relate
 
-- `~/.npmrc` is read-only: `npm config set` and `npm login` won't work;
-  change settings here.
-- The registry token is `${GHE_NPM_TOKEN?}`, which npm fills from the
-  environment. The `?` makes an unset variable an empty string instead of
-  the literal text. It must be a classic personal access token with
-  `read:packages`: GitHub's npm registry rejects gh's OAuth token.
-
-## modules/home/neovim
-
-- Plugins, parsers and language tools all come from nixpkgs. There is no
-  lazy.nvim or Mason: their runtime downloads don't work on NixOS or through
-  Zscaler. The Lua config beside `default.nix` is plain Lua; edit it, then
-  rebuild.
-- `extraPackages` are appended to Neovim's PATH, so a project's own versions
-  (dev shell, `node_modules`) win.
-- Size: editor, plugins and parsers are about 65 MB; the language tools are
-  most of the rest (about 300 MB), which is what `languageTools` turns off.
-  Check a new tool's closure with `nix path-info -Sh`. vtsls was replaced by
-  typescript-language-server because it brought 250 MB with a second
-  Node.js. There are no Rust tools: rustfmt alone brings rustc and LLVM,
-  1.9 GB, and a Rust project's dev shell has them.
-- `waylandSupport = false`: wl-clipboard is 200 MB with its dependencies and
-  nothing here uses it. WSL goes through `clip.exe`
-  (`lua/config/clipboard.lua`), macOS has pbcopy, and elsewhere Neovim uses
-  OSC 52 or a `wl-copy` already on PATH.
-- `nerdFont`: icons need a Nerd Font in the terminal or a symbol fallback
-  (Rex has one). Set it false for plain ASCII.
-- `nixdOptionsFrom`: nixd completes NixOS or nix-darwin and Home Manager
-  options from one configuration of the checkout in `~/nixos`
-  (`lua/config/lsp.lua`). It names `rodat` and `studio`; renaming either in
-  `flake.nix` means renaming it here. Without the checkout nixd keeps its
-  defaults.
-- `uv` and `python3` give uv a Nix-native Python for PEP 723 scripts.
-
-## pkgs/fnox, pkgs/relate
-
-- Both are upstream's release binaries. nixpkgs' fnox trails by months, and
-  building it from source compiles hundreds of crates for over ten minutes,
-  which froze the WSL machine. nixpkgs has no relate.
+- Upstream's release binary: nixpkgs has no relate.
 - `update.sh [version]` rewrites `sources.json`; then rebuild.
-- fnox on Linux is the static musl build: every provider except FIDO2, which
-  needs libudev. The archive holds the bare binary (`sourceRoot = "."`).
-- relate on Linux is the glibc build (there is no static one), so
-  `autoPatchelfHook` patches its interpreter and libgcc_s.
-- Linux binaries are stripped (22 of 88 MB for fnox, 5 of 37 MB for relate).
-  macOS binaries are signed and stay as they are.
+- On Linux it is the glibc build (there is no static one), so
+  `autoPatchelfHook` patches its interpreter and libgcc_s. The binary is
+  stripped (5 of 37 MB). macOS binaries are signed and stay as they are.
 - relate sits in `libexec` beside a `.relate-package-managed` marker, so
   `relate upgrade` names the Nix way instead of replacing a store file. The
   install check confirms it refuses before any download.
 - The wrapper turns relate's telemetry off unless `RELATE_TELEMETRY` is
   already set. That variable outranks `relate telemetry on`, so set
   `RELATE_TELEMETRY=1` to send metrics.
-- `relate.skill` is the skill built into the binary, without its
-  `.relate-installed` marker. relate then treats the linked copy as foreign:
-  `relate skill install` and `remove` leave it alone, and
-  `relate skill check` doesn't call it drift.
 
 ## templates/
 

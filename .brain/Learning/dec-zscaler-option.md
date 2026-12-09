@@ -1,6 +1,6 @@
 ---
 type: Learning
-confirmed: 2026-12-08
+confirmed: 2026-12-09
 kind: Decision
 name: dec-zscaler-option
 status: current
@@ -12,4 +12,4 @@ TAGGED:
   - "[[Topic/tls]]"
 ---
 
-modules/zscaler is imported by every NixOS host and does nothing until the host sets zscaler.enable (hosts/wsl.nix does), so the doctor can read the option and a host on another network just leaves it off. Since 2026-12-08 there is no Home Manager side: the system sets the session variables. The cns daemon, a user service that doesn't get them, takes NODE_EXTRA_CA_CERTS from hosts/wsl.nix, the one host behind Zscaler, so modules/zscaler doesn't depend on the cns module. The Macs aren't behind Zscaler and nix-darwin has no such option.
+modules/zscaler is imported by every NixOS host and does nothing until the host sets zscaler.enable (hosts/wsl.nix does), so the doctor can read the option and a host on another network just leaves it off. Since 2026-12-08 there is no Home Manager side: the system sets the session variables. A user service that makes TLS connections doesn't get them and must set its own (got-systemd-user-env); the cns daemon did, in hosts/wsl.nix, until cns was removed on 2026-12-09. The Macs aren't behind Zscaler and nix-darwin has no such option.

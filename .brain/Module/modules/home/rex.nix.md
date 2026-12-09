@@ -3,7 +3,7 @@ type: Module
 classes:
   - homeManager
 name: modules/home/rex.nix
-status: committed
+status: removed 2026-12-09
 CONFIGURES:
   - "[[Tool/rex]]"
 ---

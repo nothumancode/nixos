@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Convention
 name: conv-cache-push
-status: current
+status: superseded
 title: Run cache-push after every successful rebuild
 ABOUT:
   - "[[Cache/nixos-rodat.cachix.org]]"

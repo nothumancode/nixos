@@ -1,0 +1,86 @@
+diff --git a/main.lua b/main.lua
+index dcc8c93..3b014ea 100644
+--- a/main.lua
++++ b/main.lua
+@@ -299,7 +299,7 @@ function LSPClient:initialize(server)
+                 completion = {
+                     completionItem = {
+                         snippetSupport = false,
+-                        documentationFormat = {},
++                        documentationFormat = {"plaintext"},
+                     },
+                     contextSupport = true
+                 }
+@@ -508,8 +508,21 @@ function LSPClient:handleRequest(request)
+         end
+         -- TODO: make it possible to respond with one of request.params.actions
+         self:responseResult(request.id, json.null)
++    elseif request.method == "client/registerCapability"
++    or request.method == "client/unregisterCapability" then
++        self:responseResult(request.id, json.null)
++    elseif request.method == "workspace/configuration" then
++        local result = {}
++        for i = 1, #request.params.items do
++            result[i] = json.null
++        end
++        self:responseResult(request.id, result)
+     else
+         log("WARNING: don't know what to do with that request")
++        self:responseError(request.id, {
++            code = -32601,
++            message = "Method not found: " .. request.method
++        })
+     end
+ end
+ 
+@@ -572,6 +585,7 @@ function LSPClient:didOpen(buf)
+     self:notification("textDocument/didOpen", {
+         textDocument = textDocument
+     })
++    self:pullDiagnostics(buf)
+ end
+ 
+ function LSPClient:didClose(buf)
+@@ -602,9 +616,42 @@ function LSPClient:didChange(buf, changes)
+         textDocument = textDocument,
+         contentChanges = changes
+     })
++    self:pullDiagnostics(buf)
++end
++
++-- Servers that only offer pull diagnostics (TypeScript 7) send none unless asked.
++-- The result goes through the same path as pushed diagnostics.
++function LSPClient:pullDiagnostics(buf)
++    if self.serverCapabilities.diagnosticProvider == nil then return end
++    local openFile = self.openFiles[buf.AbsPath]
++    if openFile == nil then return end
++
++    local textDocument = textDocumentIdentifier(buf)
++    local version = openFile.version
++    local method = "textDocument/diagnostic"
++    self:request(Request(method, { textDocument = textDocument }), {
++        onResult = function(result)
++            if result.kind ~= "full" then return end
++            self:handleNotification({
++                method = "textDocument/publishDiagnostics",
++                params = {
++                    uri = textDocument.uri,
++                    version = version,
++                    diagnostics = result.items
++                }
++            })
++        end,
++        onError = function(error)
++            -- a newer edit superseded this request (RequestCancelled, ServerCancelled)
++            if error.code == -32800 or error.code == -32802 then return end
++            defaultOnErrorHandler(method)(error)
++        end
++    })
+ end
+ 
+ function LSPClient:didSave(buf)
++    local sync = self.serverCapabilities.textDocumentSync
++    if type(sync) ~= "table" or not sync.save then return end
+     local textDocument = textDocumentIdentifier(buf)
+     if self.openFiles[buf.AbsPath] == nil then return end
+     self:notification("textDocument/didSave", {

@@ -3,7 +3,7 @@ type: Learning
 confirmed: 2026-12-03
 kind: Fact
 name: fact-uv-scripts
-status: current
+status: superseded
 title: PEP 723 uv scripts in Neovim
 ABOUT:
   - "[[Command/uv-script-sync]]"
