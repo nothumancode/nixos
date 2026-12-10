@@ -49,12 +49,12 @@ let
 in
 {
   imports = [
+    ./claude-code.nix
     ./gh.nix
     ./micro
   ];
 
   home.packages = [
-    agents.claude-code
     agents.pi
     pkgs.ripgrep
     pkgs.fd

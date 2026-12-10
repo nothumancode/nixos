@@ -24,7 +24,7 @@ modules/zscaler/        opt-in trust for the Zscaler root CA on NixOS (`zscaler.
 modules/caches.nix      the binary caches every machine pulls from; see Binary caches below
 modules/home/core.nix   the portable part: bash and zsh, git/gh, micro, Claude Code, pi, direnv, rg, fd, jq; no language runtimes
 modules/home/machine.nix   every machine: core plus atuin and Doppler
-modules/home/           one Home Manager module per feature (gh.nix, micro/, atuin.nix, doppler.nix), imported by core.nix or machine.nix
+modules/home/           one Home Manager module per feature (gh.nix, micro/, claude-code.nix, atuin.nix, doppler.nix), imported by core.nix or machine.nix
 packages.nix            `nix run .#<name>`: the programs in pkgs/
 pkgs/                   programs nixpkgs lags on (relate: upstream's release binary), each updated by its `update.sh`
 templates/              flake templates for new projects; see Templates below
@@ -44,8 +44,10 @@ For a tool you need once: `nix run nixpkgs#<tool>`.
 
 Claude Code and pi come from
 [llm-agents](https://github.com/numtide/llm-agents.nix), prebuilt in numtide's
-cache, with no settings of ours: sign in with `/login`, and each keeps its
-config where it puts it (`~/.claude`, `~/.pi`). `nix run .#relate` runs
+cache. Sign in with `/login`; each keeps its config where it puts it
+(`~/.claude`, `~/.pi`). The only settings of ours are atuin's hooks and MCP
+server for Claude Code (see [Shell history](#shell-history)), which a switch
+merges into `~/.claude/settings.json` without touching the rest. `nix run .#relate` runs
 upstream's current [Relate](https://relatedb.ai) release, which agents use to
 read and write `.brain`.
 
@@ -60,7 +62,7 @@ direnv's dev shells stay (`modules/common.nix`).
 Ask an agent. In `~/nixos`, start `claude` or `pi` and say "set up this
 machine". The `machine-setup` skill checks what's missing, does what it can, and
 hands you one step at a time: installing the config, Zscaler, GitHub, Doppler,
-Claude, pi, Docker, fonts. Ask the same when a login or service seems
+atuin, Claude, pi, Docker, fonts. Ask the same when a login or service seems
 broken.
 
 A new machine has neither the repo nor an agent yet. Either ask an agent on a
@@ -110,10 +112,21 @@ and `lsp diagnostic-info` ask the language server. Ctrl-Z undoes a format.
 
 [atuin](https://atuin.sh) keeps the shell history of bash and zsh in a local
 database and replaces Ctrl-R and the Up arrow with its search: Enter runs the
-chosen command, Tab puts it on the prompt to edit. `atuin import auto` brings
-in the history from before. Nothing leaves the machine until you sign in with
-`atuin register` or `atuin login`; then atuin syncs the history between
-machines, end-to-end encrypted. Sandboxes don't have it.
+chosen command, Tab puts it on the prompt to edit. Search shows the commands
+of both shells. A background daemon writes the history and keeps the search
+index. `atuin import auto` brings in the history from before.
+
+Claude Code is wired in as `atuin setup` would do it: the Bash commands it
+runs go into the same history, marked `claude-code`; the daemon keeps its
+sessions as threads (prompts, replies, tool calls and their results, minus
+the secrets atuin recognises); and its `atuin` MCP server lets it search
+both. `atuin threads list` and `atuin threads show latest` read them. pi
+isn't wired in. Don't run `atuin setup`: this config already does what it
+would, and Home Manager owns the files it edits.
+
+Nothing leaves the machine until you sign in with `atuin register` or
+`atuin login`; then atuin syncs the history and the threads between
+machines, end-to-end encrypted. Sandboxes don't have atuin.
 
 ## Secrets
 
