@@ -243,8 +243,9 @@ secrets move to Doppler.
   bring goes in neither (AGENTS.md, "Keep the config small").
 - Written from scratch on 2026-12-09, at the user's request: the agents,
   git, direnv and a light editor, with no language runtime on PATH. The user
-  signs in to each tool as needed, so there are no API-key wrappers and no
-  agent settings: Claude Code and pi keep their own config.
+  signs in to each tool as needed, so there are no API-key wrappers. Claude
+  Code and pi keep their own config; the only agent settings are atuin's
+  hooks, extensions and MCP server, which `atuin.nix` adds on machines.
 - `home.extraProfileCommands` runs in the `home-path` build. It fails when
   `$out/bin` holds a runtime or package manager, whichever package brought
   it, so a dependency that drags one in is caught too. The patterns must
@@ -266,23 +267,79 @@ secrets move to Doppler.
 - `programs.man.enable` and `xdg.mime.enable` are off: on Linux they put
   man-db and shared-mime-info on PATH, and the OS has its own `man`.
 
+## modules/home/claude-code.nix
+
+- Claude Code from `llm-agents`, through Home Manager's module so that other
+  modules can add settings and MCP servers to it (`atuin.nix`).
+- `mutableSettings = true`: activation merges the declared settings into a
+  writable `~/.claude/settings.json` (jq; declared keys win, arrays are
+  replaced) instead of linking a read-only file, so `/config`, `/model` and
+  permission answers can still be saved. With no settings declared, as in the
+  sandbox, nothing is written.
+- `mcpServers` become a plugin named `hm`, linked under `~/.claude/skills`,
+  which Claude Code 2.1.157 or later loads; `~/.claude.json` stays Claude
+  Code's own.
+
 ## modules/home/machine.nix
 
-- Every machine: `core.nix`, Doppler, which needs a login, and atuin.
+- Every machine: `core.nix`, Doppler, which needs a login, and atuin, which
+  runs a daemon and wires itself into Claude Code and pi.
 
 ## modules/home/atuin.nix
 
 - In `machine.nix`, not `core.nix`: agents in a sandbox run shells that
-  don't use the history, and atuin is about 100 MB.
+  don't use the history, atuin is about 100 MB, and its daemon is a
+  background service.
+- What `atuin setup` would write, made declarative, at the user's request on
+  2026-12-10: the daemon, thread capture, and the hooks and MCP server of
+  Claude Code and pi. `atuin setup` itself edits `config.toml`,
+  `~/.claude/settings.json`, `~/.claude.json`, pi's `mcp.json` and the shell
+  rc files, which Home Manager or the agents own here; don't run it.
 - `enter_accept = true`: atuin writes it into the `config.toml` it creates on
   a new install, but Home Manager owns that file here, and atuin's built-in
   default is false. Set, Enter runs the chosen command as on any other
   install; Tab still puts it on the prompt.
 - `update_check = false`: updates come with `flake.lock`, and the check is a
   request to atuin's server from the search screen.
-- No daemon: atuin needs it only for syncing through the daemon and for
-  capturing agent sessions (`threads`), both off. History leaves the machine
-  only after `atuin login`.
+- `search.shells = "all"`: the default (`auto`) shows only the current
+  shell's commands, and both bash and zsh are in use.
+- `daemon.enable`: Home Manager runs `atuin daemon start` as a systemd user
+  service started by its socket on Linux, and as a launchd agent on macOS,
+  instead of atuin's own `autostart`. Shells and hooks hand each command to
+  the daemon, which writes it, keeps the index for
+  `search_mode = "daemon-fuzzy"`, and syncs after `atuin login`. Without it
+  they still save locally, but print "no daemon is running" every time.
+- `threads.capture`: the daemon reads Claude Code's and pi's transcripts
+  (`~/.claude/projects`, `~/.pi/agent/sessions`) as they change and keeps
+  each session as a thread:
+  prompts, replies and, with `capture_tools` (on by default), tool calls and
+  their results, minus the secrets atuin recognises. After `atuin login` they
+  sync with the history, end-to-end encrypted. `atuin threads import` takes
+  in sessions from before capture was on.
+- Claude Code: `atuin hook claude-code` on PreToolUse, PostToolUse and
+  PostToolUseFailure for Bash records each command it runs in the history,
+  with author `claude-code`, its exit code, duration and the tool call's
+  description. The MCP server (`atuin mcp`) gives it `atuin_history`,
+  `atuin_threads_*` and `atuin_output*`. Home Manager's plugin is named `hm`,
+  so Claude Code lists the server as `plugin:hm:atuin`.
+- The hooks merge into a writable `settings.json` (`claude-code.nix`): for
+  these three events the declared list replaces whatever the file had, and
+  removing them from here leaves them in the file until deleted by hand.
+- pi, wired in at the user's request on 2026-12-10 ("Connect pi"), through
+  two extensions in `~/.pi/agent/extensions`. `atuin.ts` is the one `atuin
+  hook install pi` writes, generated at build time so it follows atuin's
+  version, with the `atuin` it runs replaced by the store path
+  (`--replace-fail` stops the build if upstream changes that call). It
+  records each bash command pi runs with author `pi`, also when pi wasn't
+  started from an atuin shell. `atuin-mcp.ts` registers the MCP server with
+  `pi.registerMcpServer` instead of writing `~/.pi/agent/mcp.json`, which pi
+  itself edits (`pi mcp add`, `/mcp`). pi reaches MCP tools through
+  `codemode` scripts (`tools.mcp__atuin__atuin_history(...)`) by default.
+  `/mcp` in a session lists the server; `pi mcp list` doesn't, because shell
+  commands don't load extensions. The daemon captures pi's sessions as
+  threads like Claude Code's.
+- Output capture (`atuin config enable output-capture`, a pty proxy) is off,
+  so `atuin_output*` find nothing.
 
 ## modules/home/doppler.nix
 

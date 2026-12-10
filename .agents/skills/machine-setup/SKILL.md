@@ -1,6 +1,6 @@
 ---
 name: machine-setup
-description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, or a Mac with nix-darwin). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config, and every login and per-machine step (GitHub, Claude Code, pi, Doppler, Docker, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
+description: Set up, check or repair a machine that uses this repo (NixOS-WSL, NixOS, or a Mac with nix-darwin). Covers bootstrap (Nix, Zscaler trust, cloning, binary caches), applying the config, and every login and per-machine step (GitHub, Claude Code, pi, Doppler, atuin, Docker, fonts). Use for a new or reinstalled machine, "set up this machine", "what's left to set up", or when a login or background service seems broken.
 ---
 
 # Machine setup
@@ -244,7 +244,7 @@ work account for `leadforensics.ghe.com`. git uses gh for HTTPS credentials, and
 The user runs `claude auth login`, with the claude.ai subscription.
 
 ### pi
-pi has no settings from this config. "No provider chosen yet": the user starts
+pi has no settings from this config beyond atuin's two extensions. "No provider chosen yet": the user starts
 `pi` and picks a model with `/login` and `/model`. For a provider the doctor
 names, the user runs `pi auth login <provider>`; providers that sign in through
 the browser take `--no-browser` for a device code, and API-key providers ask for
@@ -253,6 +253,24 @@ the key at a hidden prompt.
 ### doppler
 The user runs `doppler login`, then `doppler setup` in a project directory to
 pick its Doppler project and config. Credentials stay outside Nix.
+
+### atuin
+The user runs `atuin login` (`atuin register` for a new account) and types the
+password and the encryption key at its prompts. The key is the same on every
+machine: `atuin key` prints it on one that is already logged in, and the user
+copies it across themselves. Then `atuin import auto` adds the shell history
+from before atuin, and `atuin sync` sends it. Until then the history and the
+agents' threads stay on the machine.
+
+### atuin-daemon
+Home Manager starts it on a switch: a socket-activated systemd user service
+on Linux, a launchd agent on macOS. On Linux read
+`systemctl --user status atuin-daemon.socket atuin-daemon` and
+`journalctl --user -u atuin-daemon -n 30`; restart with
+`systemctl --user restart atuin-daemon.socket`. On macOS read
+`launchctl print gui/$(id -u)/org.nix-community.home.atuin-daemon`. Without
+the daemon, atuin still saves commands locally but prints "no daemon is
+running" after each one, and no threads are captured.
 
 ### docker-group
 The user is in the `docker` group, but this session started before that. Open a

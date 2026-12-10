@@ -249,6 +249,18 @@ else
   line skip doppler "not installed yet (comes with the config)"
 fi
 
+if have atuin; then
+  if status=$(limit atuin status 2>&1); then
+    line ok atuin "logged in"
+  elif grep -q 'not logged in' <<<"$status"; then
+    line todo atuin "not logged in: history and threads stay on this machine"
+  else
+    line warn atuin "\`atuin status\` failed: $(tail -n 1 <<<"$status")"
+  fi
+else
+  line skip atuin "not installed yet (comes with the config)"
+fi
+
 # --- Services -----------------------------------------------------------------
 section Services
 
@@ -269,6 +281,20 @@ if $nixos; then
   fi
 else
   line skip docker "the config only manages Docker on NixOS (on macOS, install Docker Desktop or OrbStack yourself)"
+fi
+
+if ! have atuin; then
+  line skip atuin-daemon "comes with the config"
+elif $darwin; then
+  if launchctl print "gui/$(id -u)/org.nix-community.home.atuin-daemon" >/dev/null 2>&1; then
+    line ok atuin-daemon "loaded by launchd"
+  else
+    line todo atuin-daemon "the launchd agent isn't loaded"
+  fi
+elif limit systemctl --user is-active --quiet atuin-daemon.socket 2>/dev/null; then
+  line ok atuin-daemon "socket listening"
+else
+  line todo atuin-daemon "atuin-daemon.socket isn't active"
 fi
 
 # --- Extras -------------------------------------------------------------------

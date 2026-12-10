@@ -3,7 +3,7 @@ type: Module
 classes:
   - homeManager
 name: modules/home/micro/default.nix
-status: uncommitted (2026-12-09)
+status: committed
 CONFIGURES:
   - "[[Tool/micro]]"
   - "[[Tool/mlsp]]"
