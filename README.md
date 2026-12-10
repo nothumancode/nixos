@@ -45,9 +45,10 @@ For a tool you need once: `nix run nixpkgs#<tool>`.
 Claude Code and pi come from
 [llm-agents](https://github.com/numtide/llm-agents.nix), prebuilt in numtide's
 cache. Sign in with `/login`; each keeps its config where it puts it
-(`~/.claude`, `~/.pi`). The only settings of ours are atuin's hooks and MCP
-server for Claude Code (see [Shell history](#shell-history)), which a switch
-merges into `~/.claude/settings.json` without touching the rest. `nix run .#relate` runs
+(`~/.claude`, `~/.pi`). The only settings of ours connect them to atuin (see
+[Shell history](#shell-history)): a switch merges its hooks and MCP server
+into `~/.claude/settings.json` without touching the rest, and adds two
+extensions to `~/.pi/agent/extensions`. `nix run .#relate` runs
 upstream's current [Relate](https://relatedb.ai) release, which agents use to
 read and write `.brain`.
 
@@ -116,13 +117,14 @@ chosen command, Tab puts it on the prompt to edit. Search shows the commands
 of both shells. A background daemon writes the history and keeps the search
 index. `atuin import auto` brings in the history from before.
 
-Claude Code is wired in as `atuin setup` would do it: the Bash commands it
-runs go into the same history, marked `claude-code`; the daemon keeps its
-sessions as threads (prompts, replies, tool calls and their results, minus
-the secrets atuin recognises); and its `atuin` MCP server lets it search
-both. `atuin threads list` and `atuin threads show latest` read them. pi
-isn't wired in. Don't run `atuin setup`: this config already does what it
-would, and Home Manager owns the files it edits.
+Claude Code and pi are wired in as `atuin setup` would do it: the commands
+they run go into the same history, marked `claude-code` or `pi`; the daemon
+keeps their sessions as threads (prompts, replies, tool calls and their
+results, minus the secrets atuin recognises); and the `atuin` MCP server lets
+them search both (pi calls it from `codemode` scripts). `atuin threads list`
+and `atuin threads show latest` read the threads. Don't run `atuin setup`:
+this config already does what it would, and the files it edits belong to
+Home Manager or the agents.
 
 Nothing leaves the machine until you sign in with `atuin register` or
 `atuin login`; then atuin syncs the history and the threads between

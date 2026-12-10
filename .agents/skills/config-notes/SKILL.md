@@ -244,8 +244,8 @@ secrets move to Doppler.
 - Written from scratch on 2026-12-09, at the user's request: the agents,
   git, direnv and a light editor, with no language runtime on PATH. The user
   signs in to each tool as needed, so there are no API-key wrappers. Claude
-  Code and pi keep their own config; the only Claude Code settings are
-  atuin's hooks and MCP server, which `atuin.nix` adds on machines.
+  Code and pi keep their own config; the only agent settings are atuin's
+  hooks, extensions and MCP server, which `atuin.nix` adds on machines.
 - `home.extraProfileCommands` runs in the `home-path` build. It fails when
   `$out/bin` holds a runtime or package manager, whichever package brought
   it, so a dependency that drags one in is caught too. The patterns must
@@ -283,7 +283,7 @@ secrets move to Doppler.
 ## modules/home/machine.nix
 
 - Every machine: `core.nix`, Doppler, which needs a login, and atuin, which
-  runs a daemon and wires itself into Claude Code.
+  runs a daemon and wires itself into Claude Code and pi.
 
 ## modules/home/atuin.nix
 
@@ -291,10 +291,10 @@ secrets move to Doppler.
   don't use the history, atuin is about 100 MB, and its daemon is a
   background service.
 - What `atuin setup` would write, made declarative, at the user's request on
-  2026-12-10: the daemon, thread capture, and Claude Code's hooks and MCP
-  server. `atuin setup` itself edits `config.toml`, `~/.claude/settings.json`,
-  `~/.claude.json` and the shell rc files, which Home Manager owns or merges
-  here; don't run it.
+  2026-12-10: the daemon, thread capture, and the hooks and MCP server of
+  Claude Code and pi. `atuin setup` itself edits `config.toml`,
+  `~/.claude/settings.json`, `~/.claude.json`, pi's `mcp.json` and the shell
+  rc files, which Home Manager or the agents own here; don't run it.
 - `enter_accept = true`: atuin writes it into the `config.toml` it creates on
   a new install, but Home Manager owns that file here, and atuin's built-in
   default is false. Set, Enter runs the chosen command as on any other
@@ -309,8 +309,9 @@ secrets move to Doppler.
   the daemon, which writes it, keeps the index for
   `search_mode = "daemon-fuzzy"`, and syncs after `atuin login`. Without it
   they still save locally, but print "no daemon is running" every time.
-- `threads.capture`: the daemon reads Claude Code's transcripts in
-  `~/.claude/projects` as they change and keeps each session as a thread:
+- `threads.capture`: the daemon reads Claude Code's and pi's transcripts
+  (`~/.claude/projects`, `~/.pi/agent/sessions`) as they change and keeps
+  each session as a thread:
   prompts, replies and, with `capture_tools` (on by default), tool calls and
   their results, minus the secrets atuin recognises. After `atuin login` they
   sync with the history, end-to-end encrypted. `atuin threads import` takes
@@ -324,9 +325,21 @@ secrets move to Doppler.
 - The hooks merge into a writable `settings.json` (`claude-code.nix`): for
   these three events the declared list replaces whatever the file had, and
   removing them from here leaves them in the file until deleted by hand.
-- pi isn't wired in: `atuin setup` would add `~/.pi/agent/extensions/atuin.ts`
-  and `~/.pi/agent/mcp.json`. Output capture (`atuin config enable
-  output-capture`, a pty proxy) is off, so `atuin_output*` find nothing.
+- pi, wired in at the user's request on 2026-12-10 ("Connect pi"), through
+  two extensions in `~/.pi/agent/extensions`. `atuin.ts` is the one `atuin
+  hook install pi` writes, generated at build time so it follows atuin's
+  version, with the `atuin` it runs replaced by the store path
+  (`--replace-fail` stops the build if upstream changes that call). It
+  records each bash command pi runs with author `pi`, also when pi wasn't
+  started from an atuin shell. `atuin-mcp.ts` registers the MCP server with
+  `pi.registerMcpServer` instead of writing `~/.pi/agent/mcp.json`, which pi
+  itself edits (`pi mcp add`, `/mcp`). pi reaches MCP tools through
+  `codemode` scripts (`tools.mcp__atuin__atuin_history(...)`) by default.
+  `/mcp` in a session lists the server; `pi mcp list` doesn't, because shell
+  commands don't load extensions. The daemon captures pi's sessions as
+  threads like Claude Code's.
+- Output capture (`atuin config enable output-capture`, a pty proxy) is off,
+  so `atuin_output*` find nothing.
 
 ## modules/home/doppler.nix
 

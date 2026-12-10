@@ -47,4 +47,4 @@ Removed with their inputs and docs: Codex, Neovim, fnox (fnox.toml, its proxy ru
 
 Later the same day the user asked: "Remove dg. Include atuin too please". dg went (`doppler secrets get NAME --plain` does the same). atuin is on every machine through machine.nix, not in the sandbox: about 90 MiB, for shell history that agents there don't use.
 
-On 2026-12-10 Claude Code gained the only settings of ours: atuin's Bash hooks and MCP server, through Home Manager's programs.claude-code (dec-atuin-claude-code).
+On 2026-12-10 the agents gained the only settings of ours, which connect them to atuin: Claude Code's Bash hooks and MCP server through Home Manager's programs.claude-code, and two pi extensions (dec-atuin-claude-code).

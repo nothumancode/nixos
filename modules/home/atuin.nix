@@ -1,6 +1,22 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   atuin = lib.getExe config.programs.atuin.package;
+
+  piRecordBashCommands = pkgs.runCommand "atuin-pi-extension.ts" { } ''
+    HOME=$PWD ${atuin} hook install pi
+    substitute .pi/agent/extensions/atuin.ts $out --replace-fail '"atuin",' '"${atuin}",'
+  '';
+
+  piAtuinMcpServer = ''
+    export default function (pi) {
+      pi.registerMcpServer("atuin", { command: "${atuin}", args: ["mcp"] });
+    }
+  '';
 
   recordBashCommands = [
     {
@@ -40,4 +56,7 @@ in
       args = [ "mcp" ];
     };
   };
+
+  home.file.".pi/agent/extensions/atuin.ts".source = piRecordBashCommands;
+  home.file.".pi/agent/extensions/atuin-mcp.ts".text = piAtuinMcpServer;
 }

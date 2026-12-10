@@ -244,7 +244,7 @@ work account for `leadforensics.ghe.com`. git uses gh for HTTPS credentials, and
 The user runs `claude auth login`, with the claude.ai subscription.
 
 ### pi
-pi has no settings from this config. "No provider chosen yet": the user starts
+pi has no settings from this config beyond atuin's two extensions. "No provider chosen yet": the user starts
 `pi` and picks a model with `/login` and `/model`. For a provider the doctor
 names, the user runs `pi auth login <provider>`; providers that sign in through
 the browser take `--no-browser` for a device code, and API-key providers ask for
@@ -259,8 +259,8 @@ The user runs `atuin login` (`atuin register` for a new account) and types the
 password and the encryption key at its prompts. The key is the same on every
 machine: `atuin key` prints it on one that is already logged in, and the user
 copies it across themselves. Then `atuin import auto` adds the shell history
-from before atuin, and `atuin sync` sends it. Until then history and Claude
-Code's threads stay on the machine.
+from before atuin, and `atuin sync` sends it. Until then the history and the
+agents' threads stay on the machine.
 
 ### atuin-daemon
 Home Manager starts it on a switch: a socket-activated systemd user service
